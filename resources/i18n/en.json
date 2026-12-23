@@ -159,5 +159,14 @@
   "smart.delete_busy": "Finish the dictation first.",
   "smart.search_button": "Search GGUF models on Hugging Face…",
   "smart.note": "The model runs fully locally after a one-time download. Use a GGUF model with a compatible chat template; you can add more entries to ~/.deepvoice/models/postprocess_catalog.json.",
-  "smart.empty_output": "Smart returned an empty result; inserted the raw transcript."
+  "smart.empty_output": "Smart returned an empty result; inserted the raw transcript.",
+  "nav.settings": "Settings",
+  "nav.microphone": "Microphone",
+  "nav.keyboard": "Keyboard",
+  "nav.about": "About",
+  "tab.general": "General",
+  "tab.voice": "Voice",
+  "tab.interface": "Interface",
+  "status.ready": "Ready",
+  "action.apply": "Apply"
 }

@@ -159,6 +159,12 @@ A real HTTPS request to the gigastt release assets, 225 MB INT8 encoder, SHA-256
 - Prompts are in `resources/smart_prompts/ru_{system,request}.txt` and are used for any transcript (tested with Russian and English input; the output keeps the input language). The prompts explicitly treat the transcript as data (not a request) and say to preserve language; prompt files are kept as language data.
 - CLI fallback behaviour is implemented in `deliver_dictation_text` (macOS) and `finish_dictation_text` (Linux): if the model is missing, returns empty text, or errors, the raw transcript is inserted and an error message is shown.
 
+## macOS Settings redesign (24 December 2026)
+
+- Reworked the AppKit Settings window to follow the supplied mock: 200 px lavender sidebar (`Settings / Microphone / Keyboard / About`), top header and `General / Voice / Interface` tab buttons, white rounded cards for permissions/model/Smart/input/microphone/dictionary/interface, and a footer with green "Ready" status plus an **Apply** button. The palette is soft purple/white; the sidebar and header stay fixed while the main content scrolls.
+- Cards are NSBox backgrounds layered behind the existing native controls (`make_card` / `addSubview_positioned_relativeTo`). The existing controls keep their actions and state. Sidebar/tab buttons scroll to section anchors and update the tab highlight; **Apply** saves settings (`apply_settings` in `src/app.rs`).
+- New localization keys: `nav.settings`, `nav.microphone`, `nav.keyboard`, `nav.about`, `tab.general`, `tab.voice`, `tab.interface`, `status.ready`, `action.apply` (en/ru).
+- `cargo test` passed (15 tests), `cargo check` passed, `/Applications/DeepVoice.app` was rebuilt and started successfully. The macOS screen was locked during the final visual pass (`cua.getCapabilities().sessionLocked == true` and screencapture was black), so a rendered screenshot could not be captured and the visual result was not inspected with CUA.
 ## What remains for the user to check
 
 1. Grant DeepVoice **Accessibility** (after that, the event tap installs automatically within ~0.6 s).

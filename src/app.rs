@@ -138,6 +138,38 @@ define_class!(
         fn open_smart_search_selector(&self, _sender: &AnyObject) {
             with_state(|state| state.open_smart_search());
         }
+        #[unsafe(method(tabGeneral:))]
+        fn tab_general_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.settings_show_tab(0));
+        }
+        #[unsafe(method(tabVoice:))]
+        fn tab_voice_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.settings_show_tab(1));
+        }
+        #[unsafe(method(tabInterface:))]
+        fn tab_interface_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.settings_show_tab(2));
+        }
+        #[unsafe(method(navSettings:))]
+        fn nav_settings_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.settings_show_nav(0));
+        }
+        #[unsafe(method(navMicrophone:))]
+        fn nav_microphone_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.settings_show_nav(1));
+        }
+        #[unsafe(method(navKeyboard:))]
+        fn nav_keyboard_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.settings_show_nav(2));
+        }
+        #[unsafe(method(navAbout:))]
+        fn nav_about_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.settings_show_nav(3));
+        }
+        #[unsafe(method(applySettings:))]
+        fn apply_settings_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.apply_settings());
+        }
         #[unsafe(method(menuBarVisibilityChanged:))]
         fn menu_bar_visibility_selector(&self, _sender: &AnyObject) {
             with_state(|state| state.icon_visibility_changed());
@@ -1279,6 +1311,23 @@ impl AppState {
                 );
             }
         }
+    }
+
+    fn settings_show_tab(&mut self, tab: usize) {
+        if let Some(window) = self.settings_window.as_ref() {
+            window.show_tab(tab);
+        }
+    }
+
+    fn settings_show_nav(&mut self, item: usize) {
+        if let Some(window) = self.settings_window.as_ref() {
+            window.show_nav(item);
+        }
+    }
+
+    fn apply_settings(&mut self) {
+        let _ = self.settings.save();
+        self.set_status(&t("status.settings_saved"), false);
     }
 
     fn smart_enabled_changed(&mut self) {

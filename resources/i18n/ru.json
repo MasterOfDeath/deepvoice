@@ -159,5 +159,14 @@
   "smart.delete_busy": "Сначала завершите диктовку.",
   "smart.search_button": "Искать GGUF-модели на Hugging Face…",
   "smart.note": "Модель работает полностью локально после однократного скачивания. Подойдут не любые LLM: нужна GGUF-модель и совместимый чат-шаблон; список можно расширить в ~/.deepvoice/models/postprocess_catalog.json.",
-  "smart.empty_output": "Smart вернул пустой результат; вставлен исходный текст."
+  "smart.empty_output": "Smart вернул пустой результат; вставлен исходный текст.",
+  "nav.settings": "Настройки",
+  "nav.microphone": "Микрофон",
+  "nav.keyboard": "Клавиатура",
+  "nav.about": "О приложении",
+  "tab.general": "Основные",
+  "tab.voice": "Голос",
+  "tab.interface": "Интерфейс",
+  "status.ready": "Готов к работе",
+  "action.apply": "Применить"
 }
