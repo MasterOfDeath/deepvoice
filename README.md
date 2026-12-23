@@ -101,7 +101,14 @@ GigaAM — акустическая модель (Conformer + RNN-T), а не ч
 
 Это исправляет транслитерации вроде «докер», «кубернетис», «гитхаб», но не совершает чудес: смешанная русско-английская речь и незнакомые термины могут быть услышаны искажённо. Добавляйте свои варианты в словарь. Отдельный локальный LLM для литературной очистки текста в эту версию не входит; его можно добавить позже как необязательный постпроцессор.
 
-Встроенная модель: **GigaAM v3 E2E RNN-T INT8** (`istupakov/gigaam-v3-onnx` → pre-quantized сборка `gigastt`), ~218 МиБ исходных файлов; после первого запуска ONNX Runtime создаёт рядом `optimized_cache` (~215 МиБ), поэтому папка модели занимает ~420 МиБ. Файлы и SHA-256 перечислены в `resources/models.json`; движок — `gigastt-core` (Rust, ONNX Runtime). Чтобы добавить совместимую модель, положите её файлы в `~/.deepvoice/models/<id>/` и добавьте запись в `models.json` (или в `~/.deepvoice/models/catalog.json`).
+Встроенная модель: **GigaAM v3 E2E RNN-T INT8** (`istupakov/gigaam-v3-onnx` → pre-quantized сборка `gigastt`), ~218 МиБ исходных файлов; после первого запуска ONNX Runtime создаёт рядом `optimized_cache` (~215 МиБ), поэтому папка модели занимает ~420 МиБ. Файлы и SHA-256 перечислены в `resources/models.json`; движок — `gigastt-core` (Rust, ONNX Runtime). Чтобы добавить совместимую модель, положите её файлы в `~/.deepvoice/models/<id>/` и добавьте запись в `models.json` (или в `~/.deepvoice/models/catalog.json`). Подробная инструкция по своим GigaAM ONNX-моделям и Hugging Face — в [docs/CUSTOM-MODELS.md](docs/CUSTOM-MODELS.md).
+
+В настройках модели можно **скачать** модель, **удалить** её с диска и
+**выгрузить из памяти** (не удаляя файлы). Соседняя кнопка открывает поиск
+GigaAM ONNX на Hugging Face. Автозапуск при входе в систему — отдельный
+чекбокс в настройках (LaunchAgent на macOS, XDG autostart на Linux).
+Для удаления и автозапуска есть и CLI: `deepvoice delete-model [id]`,
+`deepvoice autostart on|off`.
 
 Разбор реализации FluidVoice (прямой Unicode-ввод и смарт-постобработка) — в [docs/FLUIDVOICE-NOTES.md](docs/FLUIDVOICE-NOTES.md).
 

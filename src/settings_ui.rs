@@ -213,6 +213,7 @@ pub struct SettingsWindow {
     model_state: Retained<NSTextField>,
     unload_button: Retained<NSButton>,
     download_button: Retained<NSButton>,
+    delete_button: Retained<NSButton>,
     style_summary: Retained<NSTextField>,
     current_label: Retained<NSTextField>,
     mode_hint: Retained<NSTextField>,
@@ -220,6 +221,7 @@ pub struct SettingsWindow {
     dict_status: Retained<NSTextField>,
     show_in_menu_bar: Retained<NSButton>,
     show_in_dock: Retained<NSButton>,
+    autostart_checkbox: Retained<NSButton>,
     status_label: Retained<NSTextField>,
     mic_perm_label: Retained<NSTextField>,
     ax_perm_label: Retained<NSTextField>,
@@ -309,12 +311,26 @@ impl SettingsWindow {
         let model_popup = make_popup(mtm, controller, &model_items, 210.0, y - 3.0, RIGHT - 210.0, 28.0, sel!(modelChanged:));
         add(&doc, &model_popup);
         y += 34.0;
-        let model_state = make_label(mtm, "", X, y, 390.0, 20.0, 12.5, false, true, false);
+        let model_state = make_label(mtm, "", X, y, 250.0, 20.0, 12.5, false, true, false);
         let unload_button = make_button(mtm, controller, &t("model.unload_button"), RIGHT - 154.0, y - 4.0, 154.0, 28.0, sel!(unloadModel:));
         let download_button = make_button(mtm, controller, &t("model.download_button"), RIGHT - 310.0, y - 4.0, 148.0, 28.0, sel!(downloadModel:));
+        let delete_button = make_button(mtm, controller, &t("model.delete_button"), RIGHT - 456.0, y - 4.0, 136.0, 28.0, sel!(deleteModel:));
         add(&doc, &model_state);
         add(&doc, &unload_button);
         add(&doc, &download_button);
+        add(&doc, &delete_button);
+        y += 34.0;
+        let search_button = make_button(
+            mtm,
+            controller,
+            &t("model.search_button"),
+            X,
+            y - 4.0,
+            270.0,
+            28.0,
+            sel!(openModelSearch:),
+        );
+        add(&doc, &search_button);
         y += 34.0;
         let idle_label = make_label(mtm, &t("model.idle_label"), X, y, 190.0, 20.0, 13.0, false, false, false);
         add(&doc, &idle_label);
@@ -481,6 +497,12 @@ impl SettingsWindow {
         );
         add(&doc, &show_in_dock);
         y += 25.0;
+        let autostart_checkbox = make_checkbox(
+            mtm, controller, &t("settings.autostart"), settings.autostart,
+            X, y, WIDTH, 22.0, sel!(autostartChanged:),
+        );
+        add(&doc, &autostart_checkbox);
+        y += 25.0;
         let icon_hint = make_label(mtm, &t("settings.icon_hint"), X, y, WIDTH, 34.0, 11.5, false, true, true);
         add(&doc, &icon_hint);
         y += 40.0;
@@ -565,6 +587,7 @@ impl SettingsWindow {
             model_state,
             unload_button,
             download_button,
+            delete_button,
             style_summary,
             current_label,
             mode_hint,
@@ -572,6 +595,7 @@ impl SettingsWindow {
             dict_status,
             show_in_menu_bar,
             show_in_dock,
+            autostart_checkbox,
             status_label,
             mic_perm_label,
             ax_perm_label,
@@ -687,12 +711,16 @@ impl SettingsWindow {
             )));
             self.download_button.setEnabled(false);
             self.download_button.setHidden(false);
+            self.delete_button.setEnabled(false);
+            self.delete_button.setHidden(true);
             self.model_popup.setEnabled(false);
         } else {
             self.model_popup.setEnabled(true);
             self.download_button.setTitle(&NSString::from_str(&t("model.download_button")));
             self.download_button.setHidden(installed);
             self.download_button.setEnabled(!installed);
+            self.delete_button.setHidden(!installed);
+            self.delete_button.setEnabled(installed);
         }
     }
 
@@ -730,6 +758,14 @@ impl SettingsWindow {
             self.show_in_menu_bar.state() != 0,
             self.show_in_dock.state() != 0,
         )
+    }
+
+    pub fn selected_autostart(&self) -> bool {
+        self.autostart_checkbox.state() != 0
+    }
+
+    pub fn set_autostart(&self, enabled: bool) {
+        self.autostart_checkbox.setState(if enabled { 1 } else { 0 });
     }
 
     pub fn dict_text_value(&self) -> String {

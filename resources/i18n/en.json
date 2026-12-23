@@ -32,9 +32,9 @@
   "perm.missing_summary": "Without both permissions voice typing will not work.",
   "model.label": "Recognition model",
   "model.loaded": "Model is in memory",
-  "model.unloaded": "Model is unloaded",
+  "model.unloaded": "Model unloaded from memory",
   "model.loading": "Loading model…",
-  "model.unload_button": "Unload model",
+  "model.unload_button": "Unload from memory",
   "model.download_button": "Download model",
   "model.downloading_button": "Downloading… {percent}%",
   "model.download_started": "Downloading model…",
@@ -129,5 +129,12 @@
   "error.mic_unavailable": "None of the microphones in your priority list is available. Check the connection or the order in Microphones.",
   "error.dictionary_text": "Dictionary could not be saved.",
   "footer.local": "Local only · no network · DeepVoice {version}",
-  "version.line": "DeepVoice {version} · GigaAM v3 E2E RNN-T · INT8"
+  "version.line": "DeepVoice {version} · GigaAM v3 E2E RNN-T · INT8",
+  "model.delete_button": "Delete model",
+  "model.deleted": "Model removed from disk.",
+  "model.delete_failed": "Could not delete the model: {detail}",
+  "model.delete_busy": "Finish the dictation first.",
+  "settings.autostart": "Launch DeepVoice at login",
+  "status.autostart_failed": "Could not configure autostart: {detail}",
+  "model.search_button": "Search models on Hugging Face…"
 }

@@ -1,6 +1,8 @@
 #[cfg(target_os = "macos")]
 mod app;
 mod audio;
+#[allow(dead_code)]
+mod autostart;
 #[cfg(target_os = "macos")]
 mod hotkey;
 mod i18n;
@@ -52,6 +54,12 @@ fn main() -> Result<()> {
             }
             return Ok(());
         }
+        Some("autostart") => {
+            let enabled = matches!(args.get(2).map(String::as_str), Some("on" | "1" | "true"));
+            autostart::apply(enabled).map_err(|error| anyhow::anyhow!(error))?;
+            println!("autostart {}", if enabled { "on" } else { "off" });
+            return Ok(());
+        }
         Some("download") => {
             let (settings, _) = settings::AppSettings::load();
             let catalog = settings::ModelCatalog::load();
@@ -81,6 +89,23 @@ fn main() -> Result<()> {
                 }
             }
             println!("MODEL_READY {}", model.dir().display());
+            return Ok(());
+        }
+        Some("delete-model") => {
+            let (settings, _) = settings::AppSettings::load();
+            let catalog = settings::ModelCatalog::load();
+            let id = args.get(2).cloned().unwrap_or(settings.model_id.clone());
+            let model = catalog
+                .get(&id)
+                .cloned()
+                .ok_or_else(|| anyhow::anyhow!("unknown model id: {id}"))?;
+            if !model.installed() {
+                println!("Model is not installed: {}", model.id);
+                return Ok(());
+            }
+            std::fs::remove_dir_all(model.dir())
+                .map_err(|error| anyhow::anyhow!("{}: {error}", model.dir().display()))?;
+            println!("DELETED {}", model.dir().display());
             return Ok(());
         }
         Some("record-test") => {

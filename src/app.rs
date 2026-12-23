@@ -2,6 +2,7 @@
 //! microphone priority, settings actions, and paste delivery.
 
 use crate::audio::{self, CaptureFailure, CaptureHandle, InputDeviceInfo};
+use crate::autostart;
 use crate::hotkey::{self, HotkeySignal};
 use crate::i18n::{self, t, tf};
 use crate::insert;
@@ -18,12 +19,13 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{AnyThread, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSImage, NSMenu,
+    NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSImage, NSMenu, NSWorkspace,
     NSMenuItem, NSStatusBar, NSStatusBarButton, NSStatusItem, NSVariableStatusItemLength,
     NSEventMask, NSEventType,
 };
-use objc2_foundation::{NSData, NSObject, NSObjectProtocol, NSSize, NSTimer, NSString};
+use objc2_foundation::{NSData, NSObject, NSObjectProtocol, NSSize, NSTimer, NSString, NSURL};
 use std::cell::RefCell;
+use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
@@ -107,6 +109,14 @@ define_class!(
         fn download_model_selector(&self, _sender: &AnyObject) {
             with_state(|state| state.download_selected_model());
         }
+        #[unsafe(method(deleteModel:))]
+        fn delete_model_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.delete_selected_model());
+        }
+        #[unsafe(method(openModelSearch:))]
+        fn open_model_search_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.open_model_search());
+        }
         #[unsafe(method(menuBarVisibilityChanged:))]
         fn menu_bar_visibility_selector(&self, _sender: &AnyObject) {
             with_state(|state| state.icon_visibility_changed());
@@ -114,6 +124,10 @@ define_class!(
         #[unsafe(method(dockVisibilityChanged:))]
         fn dock_visibility_selector(&self, _sender: &AnyObject) {
             with_state(|state| state.icon_visibility_changed());
+        }
+        #[unsafe(method(autostartChanged:))]
+        fn autostart_changed_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.autostart_changed());
         }
         #[unsafe(method(applicationShouldHandleReopen:hasVisibleWindows:))]
         fn reopen_selector(
@@ -1085,6 +1099,73 @@ impl AppState {
     fn unload_model(&mut self) {
         if self.phase == Phase::Idle {
             self.worker.send(WorkerMsg::UnloadNow);
+        }
+    }
+
+    fn delete_selected_model(&mut self) {
+        if self.phase != Phase::Idle || self.model_loading {
+            self.set_status(&t("model.delete_busy"), true);
+            return;
+        }
+        if self.download.is_some() {
+            return;
+        }
+        let Some(selected_id) = self
+            .settings_window
+            .as_ref()
+            .and_then(|window| window.selected_model().cloned())
+        else {
+            return;
+        };
+        let Some(model) = self.models.get(&selected_id).cloned() else {
+            return;
+        };
+        if !model.installed() {
+            return;
+        }
+        let was_loaded = self.loaded_model_id.as_deref() == Some(selected_id.as_str());
+        if was_loaded {
+            self.worker.send(WorkerMsg::UnloadNow);
+            self.model_loaded = false;
+            self.model_loading = false;
+            self.loaded_model_id = None;
+        }
+        match fs::remove_dir_all(model.dir()) {
+            Ok(()) => {
+                self.rebuild_settings_window();
+                self.set_status(&t("model.deleted"), false);
+            }
+            Err(error) => {
+                self.set_status(&tf("model.delete_failed", &[("detail", &error.to_string())]), true);
+            }
+        }
+    }
+
+    fn open_model_search(&mut self) {
+        const URL: &str = "https://huggingface.co/models?search=gigaam%20onnx&library=onnx";
+        if let Some(url) = NSURL::URLWithString(&NSString::from_str(URL)) {
+            let _ = NSWorkspace::sharedWorkspace().openURL(&url);
+        }
+    }
+
+    fn autostart_changed(&mut self) {
+        let Some(window) = self.settings_window.as_ref() else {
+            return;
+        };
+        let enabled = window.selected_autostart();
+        match autostart::apply(enabled) {
+            Ok(()) => {
+                self.settings.autostart = enabled;
+                let _ = self.settings.save();
+                self.set_status(&t("status.settings_saved"), false);
+            }
+            Err(error) => {
+                window.set_autostart(self.settings.autostart);
+                self.set_status(
+                    &tf("status.autostart_failed", &[("detail", &error)]),
+                    true,
+                );
+            }
         }
     }
 

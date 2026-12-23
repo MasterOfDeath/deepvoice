@@ -4,6 +4,7 @@
 //! window and a separate always-on-top HUD viewport.
 
 use crate::audio::{self, CaptureFailure, CaptureHandle, InputDeviceInfo};
+use crate::autostart;
 use crate::signal::HotkeySignal;
 use crate::i18n::{self, t, tf};
 use crate::linux_hotkey::{self, LinuxHotkey};
@@ -18,6 +19,7 @@ use eframe::egui::{self, Color32, RichText};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
+use std::fs;
 use std::time::{Duration, Instant};
 
 const SETTINGS_W: f32 = 820.0;
@@ -589,6 +591,36 @@ impl LinuxApp {
         }
     }
 
+    fn delete_selected_model(&mut self) {
+        if self.phase != Phase::Idle || self.model_loading {
+            self.set_status(&t("model.delete_busy"), true);
+            return;
+        }
+        if self.download.is_some() {
+            return;
+        }
+        let Some(model) = self.models.get(&self.settings.model_id).cloned() else {
+            return;
+        };
+        if !model.installed() {
+            return;
+        }
+        let was_loaded = self.loaded_model_id.as_deref() == Some(model.id.as_str());
+        if was_loaded {
+            self.worker.send(WorkerMsg::UnloadNow);
+            self.model_loaded = false;
+            self.model_loading = false;
+            self.loaded_model_id = None;
+        }
+        match fs::remove_dir_all(model.dir()) {
+            Ok(()) => self.set_status(&t("model.deleted"), false),
+            Err(error) => self.set_status(
+                &tf("model.delete_failed", &[("detail", &error.to_string())]),
+                true,
+            ),
+        }
+    }
+
     fn tick_timers(&mut self, now: Instant) {
         if let Some(deadline) = self.double_deadline {
             if now >= deadline {
@@ -878,6 +910,16 @@ impl LinuxApp {
                     {
                         self.worker.send(WorkerMsg::UnloadNow);
                     }
+                    if model_installed
+                        && ui.button(t("model.delete_button")).clicked()
+                    {
+                        self.delete_selected_model();
+                    }
+                    if ui.button(t("model.search_button")).clicked() {
+                        let _ = std::process::Command::new("xdg-open")
+                            .arg("https://huggingface.co/models?search=gigaam%20onnx&library=onnx")
+                            .spawn();
+                    }
                 });
                 ui.horizontal(|ui| {
                     ui.label(t("model.idle_label"));
@@ -1149,6 +1191,24 @@ impl LinuxApp {
                     }
                 });
                 ui.label(RichText::new(t("language.note")).small().color(Color32::from_gray(150)));
+                let autostart_changed = ui
+                    .checkbox(&mut self.settings.autostart, t("settings.autostart"))
+                    .changed();
+                if autostart_changed {
+                    match autostart::apply(self.settings.autostart) {
+                        Ok(()) => {
+                            let _ = self.settings.save();
+                            self.set_status(&t("status.settings_saved"), false);
+                        }
+                        Err(error) => {
+                            self.settings.autostart = !self.settings.autostart;
+                            self.set_status(
+                                &tf("status.autostart_failed", &[("detail", &error)]),
+                                true,
+                            );
+                        }
+                    }
+                }
                 ui.add_space(12.0);
                 ui.label(RichText::new(tf("footer.local", &[("version", env!("CARGO_PKG_VERSION"))])).small().color(Color32::from_gray(130)));
             });

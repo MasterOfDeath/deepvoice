@@ -355,6 +355,10 @@ pub struct AppSettings {
     pub unload_after_each: bool,
     pub show_in_menu_bar: bool,
     pub show_in_dock: bool,
+    /// Start DeepVoice at user login (LaunchAgent on macOS, XDG autostart on
+    /// Linux). The login item itself is authoritative; this stores the choice
+    /// shown in Settings and lets apply() recreate/remove the entry.
+    pub autostart: bool,
     pub replacements: Vec<DictionaryEntry>,
     pub mic_priority: Vec<MicPreference>,
 }
@@ -371,6 +375,7 @@ impl Default for AppSettings {
             unload_after_each: false,
             show_in_menu_bar: true,
             show_in_dock: false,
+            autostart: false,
             replacements: Vec::new(),
             mic_priority: vec![MicPreference::SystemDefault],
         }

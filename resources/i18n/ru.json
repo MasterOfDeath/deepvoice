@@ -32,9 +32,9 @@
   "perm.missing_summary": "Без обоих разрешений голосовой ввод работать не будет.",
   "model.label": "Модель распознавания",
   "model.loaded": "Модель в памяти",
-  "model.unloaded": "Модель выгружена",
+  "model.unloaded": "Модель выгружена из памяти",
   "model.loading": "Модель загружается…",
-  "model.unload_button": "Выгрузить модель",
+  "model.unload_button": "Выгрузить из памяти",
   "model.download_button": "Скачать модель",
   "model.downloading_button": "Скачивание… {percent}%",
   "model.download_started": "Скачивание модели…",
@@ -129,5 +129,12 @@
   "error.mic_unavailable": "Ни один микрофон из списка приоритетов сейчас недоступен. Проверьте подключение или порядок в разделе «Микрофоны».",
   "error.dictionary_text": "Не удалось сохранить словарь.",
   "footer.local": "Только локально · без сети · DeepVoice {version}",
-  "version.line": "DeepVoice {version} · GigaAM v3 E2E RNN-T · INT8"
+  "version.line": "DeepVoice {version} · GigaAM v3 E2E RNN-T · INT8",
+  "model.delete_button": "Удалить модель",
+  "model.deleted": "Модель удалена с диска.",
+  "model.delete_failed": "Не удалось удалить модель: {detail}",
+  "model.delete_busy": "Сначала завершите диктовку.",
+  "settings.autostart": "Запускать DeepVoice при входе в систему",
+  "status.autostart_failed": "Не удалось настроить автозапуск: {detail}",
+  "model.search_button": "Искать модели на Hugging Face…"
 }
