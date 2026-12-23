@@ -1,0 +1,8 @@
+/target
+/build
+/dist
+/models
+*.log
+*.profraw
+__pycache__/
+.DS_Store

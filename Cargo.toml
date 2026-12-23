@@ -1,0 +1,47 @@
+[package]
+name = "deepvoice"
+version = "0.1.0"
+edition = "2024"
+description = "A tiny, local Russian voice keyboard for macOS powered by GigaAM."
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+cpal = "0.18.2"
+gigastt-core = { version = "=2.22.0", default-features = false }
+hound = "3.5"
+libc = "0.2"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+ureq = "3.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+macos-accessibility-client = "0.0.2"
+objc2 = "0.6"
+objc2-app-kit = "0.3.2"
+objc2-av-foundation = { version = "0.3.2", default-features = false, features = ["AVCaptureDevice", "AVMediaFormat", "block2"] }
+objc2-core-foundation = { version = "0.3.2", features = ["CFMachPort", "CFRunLoop", "CFString"] }
+objc2-core-graphics = { version = "0.3.2", features = ["CGEvent", "CGEventTypes"] }
+objc2-foundation = "0.3.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "=0.31.1", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
+futures-util = "0.3"
+ashpd = { version = "0.14.3", features = ["global_shortcuts", "remote_desktop", "screencast"] }
+ksni = { version = "0.3.9", features = ["blocking"] }
+tokio = { version = "1", features = ["rt", "time", "macros"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

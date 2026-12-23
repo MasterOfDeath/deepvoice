@@ -1,0 +1,37 @@
+{
+  "models": [
+    {
+      "id": "gigaam-v3-e2e-rnnt",
+      "name": "GigaAM v3 E2E RNN-T",
+      "summary": "Русский · пунктуация · INT8",
+      "directory": "gigaam-v3-e2e-rnnt",
+      "size_mb": 218,
+      "files": [
+        {
+          "name": "v3_e2e_rnnt_encoder_int8.onnx",
+          "size_bytes": 225250603,
+          "sha256": "cf51b300af47cea099e17c806f8fecce2c46e9e8deb4709ec203f8970a067389",
+          "url": "https://github.com/ekhodzitsky/gigastt/releases/download/models-v3-2026-06-22/v3_e2e_rnnt_encoder_int8.onnx"
+        },
+        {
+          "name": "v3_e2e_rnnt_decoder.onnx",
+          "size_bytes": 4599910,
+          "sha256": "7b0a16d67fd2cb37061decc93c69e364a9ab27afee3c57495d55b1c974cf7231",
+          "url": "https://github.com/ekhodzitsky/gigastt/releases/download/models-v3-2026-06-22/v3_e2e_rnnt_decoder.onnx"
+        },
+        {
+          "name": "v3_e2e_rnnt_joint.onnx",
+          "size_bytes": 2712896,
+          "sha256": "602ff7017a93311aad34df1437c8d7f49911353c13d6eae7a6ee7b041339465c",
+          "url": "https://github.com/ekhodzitsky/gigastt/releases/download/models-v3-2026-06-22/v3_e2e_rnnt_joint.onnx"
+        },
+        {
+          "name": "v3_e2e_rnnt_vocab.txt",
+          "size_bytes": 13354,
+          "sha256": "39abae20e692998290c574e606f11a9edef2902a1995463fcff63d1490cf22b7",
+          "url": "https://github.com/ekhodzitsky/gigastt/releases/download/models-v3-2026-06-22/v3_e2e_rnnt_vocab.txt"
+        }
+      ]
+    }
+  ]
+}

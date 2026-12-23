@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DeepVoice
+Comment=Local Russian voice typing with GigaAM
+Exec=@BIN@
+Icon=@ICON@
+Terminal=false
+Categories=Utility;Accessibility;
+StartupWMClass=deepvoice

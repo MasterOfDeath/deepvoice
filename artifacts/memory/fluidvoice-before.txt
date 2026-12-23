@@ -1,0 +1,53 @@
+  PID  ELAPSED    RSS      VSZ  %CPU %MEM STAT COMMAND
+66291 11:14:38 186528 489842816  26.8  0.7 S    /Applications/FluidVoice.app/Contents/MacOS/FluidVoice
+--- footprint summary ---
+ 468 MB        0 B          0 B          3    Owned physical footprint (unmapped) (neural)
+ 130 MB        0 B        48 KB         41    Malloc Small
+  44 MB        0 B          0 B         33    Owned physical footprint (unmapped) (graphics)
+  29 MB        0 B          0 B          9    Malloc Large
+  15 MB        0 B      3280 KB         46    Untagged
+5567 KB      48 KB          0 B       1110    __DATA
+4928 KB        0 B          0 B         60    IOSurface
+4288 KB        0 B        16 KB        321    CoreAnimation
+3152 KB        0 B        64 KB         53    IOAccelerator (graphics)
+2998 KB        0 B          0 B       1076    __DATA_DIRTY
+2256 KB        0 B          0 B         20    Owned physical footprint (unmapped)
+1808 KB        0 B        80 KB         16    Malloc Metadata
+1632 KB        0 B       128 KB         40    Stack
+1296 KB        0 B          0 B         15    CoreUI Image Data
+1147 KB        0 B          0 B        596    __AUTH
+ 913 KB        0 B          0 B          1    page table
+ 807 KB    1152 KB          0 B       1154    __DATA_CONST
+ 388 KB        0 B          0 B       2860    unused dyld shared cache area
+ 336 KB        0 B          0 B          1    Malloc Tiny
+ 160 KB        0 B          0 B          6    CG Image
+ 128 KB        0 B          0 B          1    Accelerate Framework
+  80 KB        0 B          0 B          4    __TPRO_CONST
+  64 KB        0 B          0 B          2    IOAccelerator
+  64 KB        0 B          0 B          4    CoreGraphics
+  64 KB        0 B          0 B          7    IOKit
+  48 KB        0 B          0 B          1    Activity Tracing
+  48 KB        0 B          0 B          2    Malloc Nano
+  37 KB        0 B          0 B          1    __OBJC_RW
+  32 KB        0 B          0 B          2    ColorSync
+  16 KB        0 B          0 B          1    Deferred Reclaim
+  16 KB        0 B          0 B          1    OS Alloc Once
+  16 KB        0 B          0 B          1    Foundation
+    0 B        0 B       128 KB          7    SQLite Page Cache
+    0 B      39 MB          0 B         74    mapped file
+    0 B      15 MB          0 B       1246    __TEXT
+    0 B        0 B          0 B          1    Skywalk Networking
+    0 B        0 B          0 B          1    __OBJC_RO
+    0 B        0 B          0 B          1    __LLVM_COV
+    0 B        0 B          0 B          9    __LINKEDIT
+    0 B        0 B          0 B          1    __FONT_DATA
+    0 B        0 B          0 B          1    __CTF
+    0 B        0 B          0 B       1140    __AUTH_CONST
+    0 B        0 B          0 B          4    Neural Engine
+    ---        ---          ---        ---    ---
+ 718 MB      55 MB      3744 KB       9975    TOTAL
+
+Auxiliary data:
+    phys_footprint: 718 MB
+    phys_footprint_peak: 723 MB
+

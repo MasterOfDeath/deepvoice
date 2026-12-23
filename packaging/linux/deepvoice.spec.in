@@ -1,0 +1,59 @@
+%global debug_package %{nil}
+
+Name:           deepvoice
+Version:        @VERSION@
+Release:        @RELEASE@
+Summary:        Local Russian voice typing with GigaAM
+
+License:        MIT
+Source0:        deepvoice
+Source1:        deepvoice.desktop
+Source2:        deepvoice.png
+Source3:        README.md
+Source4:        LICENSE
+
+Requires:       xdotool
+Requires:       alsa-lib
+Requires:       mesa-libGL
+Requires:       mesa-libEGL
+Requires:       libwayland-client
+Requires:       libwayland-egl
+Requires:       libwayland-cursor
+Requires:       libX11
+Requires:       libXcursor
+Requires:       libXfixes
+Requires:       libXi
+Requires:       libXrandr
+Requires:       libXrender
+Requires:       libXext
+Requires:       libXxf86vm
+Requires:       libxcb
+Requires:       libxkbcommon
+Requires:       libxkbcommon-x11
+Recommends:     gnome-shell-extension-appindicator
+
+%description
+DeepVoice is a lightweight, local Russian voice keyboard for X11 and Wayland
+(GNOME/KDE through XDG desktop portals).
+Press Ctrl+Alt+Space (or another configured shortcut), speak, and release:
+the recognized text is typed into the active window with xdotool. Recognition
+uses GigaAM on ONNX Runtime and does not send audio to the network. The model
+is downloaded on first use to ~/.deepvoice/models.
+
+%install
+install -Dm755 %{SOURCE0} %{buildroot}%{_bindir}/deepvoice
+install -Dm644 %{SOURCE1} %{buildroot}%{_datadir}/applications/deepvoice.desktop
+install -Dm644 %{SOURCE2} %{buildroot}%{_datadir}/icons/hicolor/1024x1024/apps/deepvoice.png
+install -Dm644 %{SOURCE3} %{buildroot}%{_docdir}/deepvoice/README.md
+install -Dm644 %{SOURCE4} %{buildroot}%{_docdir}/deepvoice/LICENSE
+
+%files
+%{_bindir}/deepvoice
+%{_datadir}/applications/deepvoice.desktop
+%{_datadir}/icons/hicolor/1024x1024/apps/deepvoice.png
+%{_docdir}/deepvoice/README.md
+%{_docdir}/deepvoice/LICENSE
+
+%changelog
+* Wed Dec 24 2026 DeepVoice contributors <deepvoice@localhost> - @VERSION@-@RELEASE@
+- Initial packaged build.
