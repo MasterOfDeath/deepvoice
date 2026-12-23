@@ -21,22 +21,13 @@ const CONTEXT_TOKENS: u32 = 4096;
 const MAX_NEW_TOKENS: usize = 384;
 const RU_SYSTEM: &str = include_str!("../resources/smart_prompts/ru_system.txt");
 const RU_REQUEST: &str = include_str!("../resources/smart_prompts/ru_request.txt");
-const EN_SYSTEM: &str = include_str!("../resources/smart_prompts/en_system.txt");
-const EN_REQUEST: &str = include_str!("../resources/smart_prompts/en_request.txt");
-
-fn is_russian_transcript(transcript: &str) -> bool {
-    transcript
-        .chars()
-        .any(|ch| matches!(ch as u32, 0x0400..=0x04FF))
-}
 
 fn prompt_parts(transcript: &str) -> (&'static str, String) {
-    let (system, request) = if is_russian_transcript(transcript) {
-        (RU_SYSTEM, RU_REQUEST)
-    } else {
-        (EN_SYSTEM, EN_REQUEST)
-    };
-    (system.trim(), request.replace("{transcript}", transcript))
+    let (system, request) = (RU_SYSTEM, RU_REQUEST);
+    (
+        system.trim(),
+        request.replace("{transcript}", transcript).trim_end().to_string(),
+    )
 }
 
 enum SmartCommand {
@@ -252,7 +243,7 @@ fn clean_output(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean_output, is_russian_transcript};
+    use super::clean_output;
 
     #[test]
     fn strips_code_fence_wrapper() {
@@ -260,10 +251,4 @@ mod tests {
         assert_eq!(clean_output("  Hello.  "), "Hello.");
     }
 
-    #[test]
-    fn selects_prompt_language_from_transcript() {
-        assert!(is_russian_transcript("привет, это тест"));
-        assert!(!is_russian_transcript("hello, this is a test"));
-        assert!(is_russian_transcript("deploy Docker Compose, пожалуйста"));
-    }
 }

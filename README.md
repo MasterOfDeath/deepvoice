@@ -126,7 +126,7 @@ Smart runs after GigaAM and the dictionary, before insertion. On a failure or
 empty answer, the original transcript is inserted. Disabling Smart stops using
 the LLM and unloads it from RAM; deletion removes its files. The runtime is
 `llama-cpp-2` 0.1.161 (llama.cpp, Metal on macOS); the prompt templates live in
-`resources/smart_prompts/` (chosen by the transcript script in `src/smart.rs`).
+`resources/smart_prompts/`.
 
 The list is in `resources/postprocess_models.json`; a user override lives at
 `~/.deepvoice/models/postprocess_catalog.json` (same JSON shape, including
@@ -174,7 +174,7 @@ Linux: see the section above. The .app build script also looks for `libonnxrunti
 
 ## Verification and measurements
 
-- `cargo test` — 16 unit tests (dictionary, style, normalization, layout, localization, model format).
+- `cargo test` — 15 unit tests (dictionary, style, normalization, layout, localization, model format).
 - `scripts/measure-memory.sh <pid|name> <label>` — RSS + Activity Monitor-like footprint + dirty.
 - `docs/COMPARISON.md` — comparison with installed FluidVoice 1.6.15 and methodology.
 - `docs/TESTING.md` — test log, including the no-permissions path (`DEEPVOICE_TEST_WAV`, `DEEPVOICE_PRELOAD`, `DEEPVOICE_IDLE_TEST_SECS`).

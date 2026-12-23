@@ -148,10 +148,10 @@ The catalog also lists two smaller alternatives, useful on low-memory machines:
   inference.
 - Chat uses the model's built-in template via
   `LlamaModel::chat_template` + `apply_chat_template`, a 4096-token context and
-  system/user prompt templates in `resources/smart_prompts/` (`ru_*.txt` for a
-  Cyrillic transcript, `en_*.txt` otherwise). The prompts treat the transcript
-  as data, not a request. Sampling: top-k 20, top-p 0.8, temperature 0.2,
-  fixed seed 42, at most 384 generated tokens.
+  Russian system/user prompt templates in `resources/smart_prompts/` (they
+  handle English transcripts without translating them in testing). The prompts
+  treat the transcript as data, not a request. Sampling: top-k 20, top-p 0.8,
+  temperature 0.2, fixed seed 42, at most 384 generated tokens.
 - Flow: GigaAM result → deterministic dictionary → if `smart_enabled` and the
   Smart model is installed → LLM cleanup → insert. On an LLM error, empty
   output, or missing model, the **original raw transcript is inserted** and a
