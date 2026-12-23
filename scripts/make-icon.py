@@ -67,7 +67,7 @@ for x, half in ((452, 58), (512, 142), (572, 84)):
 png_path = OUT / "AppIcon.png"
 img.save(png_path)
 print(f"wrote {png_path}")
-for size in (32, 64, 128):
+for size in (16, 24, 32, 48, 64, 128, 256, 512):
     img.resize((size, size), Image.Resampling.LANCZOS).save(OUT / f"AppIcon-{size}.png")
 
 # Monochrome template for the macOS menu bar (no rounded-square background).

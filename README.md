@@ -60,8 +60,8 @@ sudo apt install ./dist/deepvoice_0.1.0-1_arm64.deb          # Debian / Ubuntu
 sudo dnf install ./dist/deepvoice-0.1.0-1.aarch64.rpm        # Fedora-like
 ```
 
-The package installs `/usr/bin/deepvoice`, an application menu shortcut, and an icon in
-`/usr/share/icons/hicolor/1024x1024/apps/`; the model is still downloaded
+The package installs `/usr/bin/deepvoice`, an application menu shortcut, and hicolor
+icons at 16–1024 px in `/usr/share/icons/hicolor/<size>/apps/deepvoice.png`; the model is still downloaded
 with the button on first launch. Dependencies (X11, ALSA, OpenGL, `xdotool`) are listed
 in the package metadata. To rebuild both packages on a Linux host:
 

@@ -11,6 +11,14 @@ Source1:        deepvoice.desktop
 Source2:        deepvoice.png
 Source3:        README.md
 Source4:        LICENSE
+Source5:        deepvoice-16.png
+Source6:        deepvoice-24.png
+Source7:        deepvoice-32.png
+Source8:        deepvoice-48.png
+Source9:        deepvoice-64.png
+Source10:       deepvoice-128.png
+Source11:       deepvoice-256.png
+Source12:       deepvoice-512.png
 
 Requires:       xdotool
 Requires:       alsa-lib
@@ -44,6 +52,14 @@ is downloaded on first use to ~/.deepvoice/models.
 install -Dm755 %{SOURCE0} %{buildroot}%{_bindir}/deepvoice
 install -Dm644 %{SOURCE1} %{buildroot}%{_datadir}/applications/deepvoice.desktop
 install -Dm644 %{SOURCE2} %{buildroot}%{_datadir}/icons/hicolor/1024x1024/apps/deepvoice.png
+install -Dm644 %{SOURCE5} %{buildroot}%{_datadir}/icons/hicolor/16x16/apps/deepvoice.png
+install -Dm644 %{SOURCE6} %{buildroot}%{_datadir}/icons/hicolor/24x24/apps/deepvoice.png
+install -Dm644 %{SOURCE7} %{buildroot}%{_datadir}/icons/hicolor/32x32/apps/deepvoice.png
+install -Dm644 %{SOURCE8} %{buildroot}%{_datadir}/icons/hicolor/48x48/apps/deepvoice.png
+install -Dm644 %{SOURCE9} %{buildroot}%{_datadir}/icons/hicolor/64x64/apps/deepvoice.png
+install -Dm644 %{SOURCE10} %{buildroot}%{_datadir}/icons/hicolor/128x128/apps/deepvoice.png
+install -Dm644 %{SOURCE11} %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/deepvoice.png
+install -Dm644 %{SOURCE12} %{buildroot}%{_datadir}/icons/hicolor/512x512/apps/deepvoice.png
 install -Dm644 %{SOURCE3} %{buildroot}%{_docdir}/deepvoice/README.md
 install -Dm644 %{SOURCE4} %{buildroot}%{_docdir}/deepvoice/LICENSE
 
@@ -51,6 +67,14 @@ install -Dm644 %{SOURCE4} %{buildroot}%{_docdir}/deepvoice/LICENSE
 %{_bindir}/deepvoice
 %{_datadir}/applications/deepvoice.desktop
 %{_datadir}/icons/hicolor/1024x1024/apps/deepvoice.png
+%{_datadir}/icons/hicolor/16x16/apps/deepvoice.png
+%{_datadir}/icons/hicolor/24x24/apps/deepvoice.png
+%{_datadir}/icons/hicolor/32x32/apps/deepvoice.png
+%{_datadir}/icons/hicolor/48x48/apps/deepvoice.png
+%{_datadir}/icons/hicolor/64x64/apps/deepvoice.png
+%{_datadir}/icons/hicolor/128x128/apps/deepvoice.png
+%{_datadir}/icons/hicolor/256x256/apps/deepvoice.png
+%{_datadir}/icons/hicolor/512x512/apps/deepvoice.png
 %{_docdir}/deepvoice/README.md
 %{_docdir}/deepvoice/LICENSE
 

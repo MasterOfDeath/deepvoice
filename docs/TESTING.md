@@ -58,7 +58,7 @@ The script builds a package for the host architecture, puts it in `dist/`, and g
 
 - **DEB:** `deepvoice_0.1.0-1_arm64.deb` was installed on Debian 13 arm64 via
   `apt-get install`; `dpkg -s` shows `install ok installed`. The package includes
-  `/usr/bin/deepvoice`, a `.desktop` file, a 1024×1024 hicolor icon, README, and LICENSE.
+  `/usr/bin/deepvoice`, a `.desktop` file, a full set of hicolor icons (16–1024 px), README, and LICENSE.
   `/usr/bin/deepvoice transcribe ~/.deepvoice/models/gigaam-v3-e2e-rnnt /tmp/gv-test.wav`
   returned the correct Russian text. The Settings window launches from `/usr/bin/deepvoice`.
   The old user copy in `~/.local/bin/deepvoice` and its `.desktop` were removed
@@ -139,6 +139,12 @@ A real HTTPS request to the gigastt release assets, 225 MB INT8 encoder, SHA-256
 - Runtime strings that were previously hardcoded (settings load errors, input-mode titles/hints, Wayland shortcut description, dictionary editor placeholder) now go through `resources/i18n/{en,ru}.json`.
 - A `rg '[А-Яа-яЁё]'` scan outside `resources/i18n/` and `resources/ru.lproj/` leaves only Russian-language fixture data: dictionary/hotword entries, test speech, quoted ASR output, and a quoted UI status. These are not developer-facing interface text. `resources/styles.json` keeps its Russian `from` dictionary entries because they are matching input.
 - `cargo test` passed (14 tests) on macOS; `cargo check` passed for macOS and Debian Linux; Mac app and Linux `.deb` were rebuilt and started after the localization change. GitHub Actions run `51430720332` (commit `f2b570a`) completed successfully for both the ARM64 and x86_64 Linux jobs.
+
+## Linux dock/taskbar icon fix (24 December 2026)
+
+- Reported from the Linux VM: the DeepVoice window had no visible icon in the Cinnamon grouped-window-list, although the tray icon was present. The grouped-window-list group existed (`deepvoice.desktop`, one window), but its actor was 6 px wide and its `St.Icon` child was 0×0.
+- Root cause: the `.deb`/`.rpm` installed only a 1024×1024 hicolor icon. `Gtk.IconTheme.lookup_icon("deepvoice", 32, 0)` returned `null`, so Cinnamon's 32 px dock icon had no pixbuf and collapsed.
+- Fix: `scripts/make-icon.py` now also emits 16/24/48/256/512 px (32/64/128 already existed), and Linux packaging plus `install-linux.sh` install all sizes 16–1024 into `hicolor/<size>/apps/deepvoice.png`; `gtk-update-icon-cache` is run by the package trigger. Verified after reinstalling the rebuilt `.deb`: `lookup_icon("deepvoice", 32, 0)` resolves to `/usr/share/icons/hicolor/32x32/apps/deepvoice.png`; the Cinnamon group actor is 38 px wide with a 32×32 icon child. Screenshot: `artifacts/screenshots/linux-dock-icon-fixed.png`.
 
 ## What remains for the user to check
 

@@ -64,6 +64,10 @@ test -x "$BIN"
 # Shared files for both package formats.
 install -Dm755 "$BIN" "$DEBROOT/usr/bin/deepvoice"
 install -Dm644 assets/AppIcon.png "$DEBROOT/usr/share/icons/hicolor/1024x1024/apps/deepvoice.png"
+for size in 16 24 32 48 64 128 256 512; do
+    install -Dm644 "assets/AppIcon-${size}.png" \
+        "$DEBROOT/usr/share/icons/hicolor/${size}x${size}/apps/deepvoice.png"
+done
 sed -e 's|@BIN@|/usr/bin/deepvoice|g' -e 's|@ICON@|deepvoice|g' \
     packaging/linux/deepvoice.desktop > "$STAGE/deepvoice.desktop"
 install -Dm644 "$STAGE/deepvoice.desktop" "$DEBROOT/usr/share/applications/deepvoice.desktop"
@@ -98,6 +102,9 @@ dpkg-deb --info "$DEB_FILE" >/dev/null
 install -m644 "$BIN" "$RPMTOP/SOURCES/deepvoice"
 install -m644 "$STAGE/deepvoice.desktop" "$RPMTOP/SOURCES/deepvoice.desktop"
 install -m644 assets/AppIcon.png "$RPMTOP/SOURCES/deepvoice.png"
+for size in 16 24 32 48 64 128 256 512; do
+    install -m644 "assets/AppIcon-${size}.png" "$RPMTOP/SOURCES/deepvoice-${size}.png"
+done
 install -m644 README.md "$RPMTOP/SOURCES/README.md"
 install -m644 LICENSE "$RPMTOP/SOURCES/LICENSE"
 sed -e "s/@VERSION@/${VERSION}/g" -e "s/@RELEASE@/${RELEASE}/g" \
