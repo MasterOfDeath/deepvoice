@@ -214,6 +214,12 @@ pub struct SettingsWindow {
     unload_button: Retained<NSButton>,
     download_button: Retained<NSButton>,
     delete_button: Retained<NSButton>,
+    smart_enabled_checkbox: Retained<NSButton>,
+    smart_popup: Retained<NSPopUpButton>,
+    smart_ids: Vec<String>,
+    smart_state: Retained<NSTextField>,
+    smart_download_button: Retained<NSButton>,
+    smart_delete_button: Retained<NSButton>,
     style_summary: Retained<NSTextField>,
     current_label: Retained<NSTextField>,
     mode_hint: Retained<NSTextField>,
@@ -237,6 +243,7 @@ impl SettingsWindow {
         controller: &Retained<Controller>,
         settings: &AppSettings,
         models: &ModelCatalog,
+        post_models: &ModelCatalog,
         styles: &StyleCatalog,
         model_loaded: bool,
         model_loading: bool,
@@ -369,6 +376,52 @@ impl SettingsWindow {
         let style_note = make_label(mtm, &t("style.note"), X, y, WIDTH, 38.0, 11.5, false, true, true);
         add(&doc, &style_note);
         y += 42.0;
+
+        // Smart post-processing (optional local LLM)
+        let h = heading(&t("section.smart"), &mut y);
+        add(&doc, &h);
+        let smart_enabled_checkbox = make_checkbox(
+            mtm, controller, &t("smart.enable"), settings.smart_enabled,
+            X, y, WIDTH, 22.0, sel!(smartEnabledChanged:),
+        );
+        add(&doc, &smart_enabled_checkbox);
+        y += 25.0;
+        let smart_label = make_label(mtm, &t("smart.model_label"), X, y, 180.0, 20.0, 13.0, false, false, false);
+        add(&doc, &smart_label);
+        let smart_ids: Vec<String> = post_models.models.iter().map(|model| model.id.clone()).collect();
+        let smart_items: Vec<String> = post_models
+            .models
+            .iter()
+            .map(|model| {
+                if model.installed() {
+                    format!("{} · {} MB", model.name, model.size_mb)
+                } else {
+                    format!("{} — {}", model.name, t("model.not_installed"))
+                }
+            })
+            .collect();
+        let smart_popup = make_popup(mtm, controller, &smart_items, 210.0, y - 3.0, RIGHT - 210.0, 28.0, sel!(smartModelChanged:));
+        add(&doc, &smart_popup);
+        y += 34.0;
+        let smart_state = make_label(mtm, "", X, y, 280.0, 20.0, 12.5, false, true, false);
+        let smart_download_button = make_button(mtm, controller, &t("smart.download_button"), RIGHT - 154.0, y - 4.0, 154.0, 28.0, sel!(downloadSmartModel:));
+        let smart_delete_button = make_button(mtm, controller, &t("smart.delete_button"), RIGHT - 326.0, y - 4.0, 166.0, 28.0, sel!(deleteSmartModel:));
+        add(&doc, &smart_state);
+        add(&doc, &smart_download_button);
+        add(&doc, &smart_delete_button);
+        y += 34.0;
+        let smart_hint = make_label(mtm, &t("smart.enable_hint"), X, y, WIDTH, 34.0, 11.5, false, true, true);
+        add(&doc, &smart_hint);
+        y += 38.0;
+        let smart_note = make_label(mtm, &t("smart.note"), X, y, WIDTH, 30.0, 11.0, false, true, true);
+        add(&doc, &smart_note);
+        y += 36.0;
+        let smart_search_button = make_button(
+            mtm, controller, &t("smart.search_button"),
+            X, y - 4.0, 300.0, 28.0, sel!(openSmartSearch:),
+        );
+        add(&doc, &smart_search_button);
+        y += 34.0;
 
         // Input
         let h = heading(&t("section.input"), &mut y);
@@ -588,6 +641,12 @@ impl SettingsWindow {
             unload_button,
             download_button,
             delete_button,
+            smart_enabled_checkbox,
+            smart_popup,
+            smart_ids,
+            smart_state,
+            smart_download_button,
+            smart_delete_button,
             style_summary,
             current_label,
             mode_hint,
@@ -607,6 +666,12 @@ impl SettingsWindow {
         this.set_model_state(model_loaded, model_loading);
         this.set_download_ui(
             models.get(&settings.model_id).is_some_and(|model| model.installed()),
+            None,
+        );
+        this.set_smart_ui(
+            post_models
+                .get(&settings.smart_model_id)
+                .is_some_and(|model| model.installed()),
             None,
         );
         this.set_active_mic(active_mic);
@@ -629,6 +694,18 @@ impl SettingsWindow {
 
     pub fn selected_model(&self) -> Option<&String> {
         self.model_ids.get(selected_index(&self.model_popup))
+    }
+
+    pub fn selected_smart_model(&self) -> Option<&String> {
+        self.smart_ids.get(selected_index(&self.smart_popup))
+    }
+
+    pub fn selected_smart_enabled(&self) -> bool {
+        self.smart_enabled_checkbox.state() != 0
+    }
+
+    pub fn set_smart_enabled(&self, enabled: bool) {
+        self.smart_enabled_checkbox.setState(if enabled { 1 } else { 0 });
     }
 
     pub fn selected_style(&self) -> Option<&String> {
@@ -721,6 +798,33 @@ impl SettingsWindow {
             self.download_button.setEnabled(!installed);
             self.delete_button.setHidden(!installed);
             self.delete_button.setEnabled(installed);
+        }
+    }
+
+    pub fn set_smart_ui(&self, installed: bool, progress: Option<(u64, u64)>) {
+        if let Some((done, total)) = progress {
+            let percent = if total == 0 { 0 } else { (done.saturating_mul(100) / total).min(100) };
+            self.smart_state.setString(&NSString::from_str(&tf(
+                "smart.downloading",
+                &[("percent", &percent.to_string())],
+            )));
+            self.smart_download_button.setHidden(false);
+            self.smart_download_button.setEnabled(false);
+            self.smart_delete_button.setHidden(true);
+            self.smart_popup.setEnabled(false);
+            self.smart_enabled_checkbox.setEnabled(false);
+        } else {
+            self.smart_popup.setEnabled(true);
+            self.smart_enabled_checkbox.setEnabled(true);
+            self.smart_state.setString(&NSString::from_str(&t(if installed {
+                "smart.ready"
+            } else {
+                "smart.not_installed"
+            })));
+            self.smart_download_button.setHidden(installed);
+            self.smart_download_button.setEnabled(!installed);
+            self.smart_delete_button.setHidden(!installed);
+            self.smart_delete_button.setEnabled(installed);
         }
     }
 

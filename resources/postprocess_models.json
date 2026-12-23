@@ -1,0 +1,49 @@
+{
+  "models": [
+    {
+      "id": "qwen3-4b-instruct-2507-q4_k_m",
+      "name": "Qwen3 4B Instruct 2507 (Q4_K_M)",
+      "summary": "Smart cleanup · Russian/English · Apache-2.0 · 4B recommended",
+      "directory": "post-qwen3-4b-instruct-2507",
+      "size_mb": 2382,
+      "files": [
+        {
+          "name": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+          "size_bytes": 2497281120,
+          "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+          "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+        }
+      ]
+    },
+    {
+      "id": "qwen2.5-1.5b-instruct-q4_k_m",
+      "name": "Qwen2.5 1.5B Instruct (Q4_K_M)",
+      "summary": "Smart cleanup · light/fast · lower quality",
+      "directory": "post-qwen2.5-1.5b-instruct",
+      "size_mb": 1066,
+      "files": [
+        {
+          "name": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+          "size_bytes": 1117320736,
+          "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+          "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+        }
+      ]
+    },
+    {
+      "id": "qwen2.5-0.5b-instruct-q4_k_m",
+      "name": "Qwen2.5 0.5B Instruct (Q4_K_M)",
+      "summary": "Smart cleanup · tiny/CPU-friendly · lowest quality",
+      "directory": "post-qwen2.5-0.5b-instruct",
+      "size_mb": 469,
+      "files": [
+        {
+          "name": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+          "size_bytes": 491400032,
+          "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+          "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+        }
+      ]
+    }
+  ]
+}

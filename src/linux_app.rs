@@ -10,6 +10,7 @@ use crate::i18n::{self, t, tf};
 use crate::linux_hotkey::{self, LinuxHotkey};
 use crate::{linux_tray, linux_wayland};
 use crate::model_download::{self, DownloadEvent};
+use crate::smart::SmartEngine;
 use crate::settings::{
     AppSettings, DictionaryError, HotkeyId, InputMode, MicPreference, ModelCatalog, StyleCatalog,
     UNLOAD_AFTER_EACH, apply_dictionary, format_dictionary_text, parse_dictionary_text,
@@ -91,9 +92,11 @@ pub fn run() -> anyhow::Result<()> {
 struct LinuxApp {
     settings: AppSettings,
     models: ModelCatalog,
+    post_models: ModelCatalog,
     styles: StyleCatalog,
     devices: Vec<InputDeviceInfo>,
     worker: WorkerHandle,
+    smart_engine: SmartEngine,
     hud: Arc<Mutex<HudState>>,
     hotkey_rx: Receiver<HotkeySignal>,
     hotkey_tx: Sender<HotkeySignal>,
@@ -137,6 +140,7 @@ impl LinuxApp {
         i18n::set_current(&i18n::resolve_language("auto"));
         let (mut settings, warning) = AppSettings::load();
         let models = ModelCatalog::load();
+        let post_models = ModelCatalog::load_postprocess();
         let styles = StyleCatalog::load();
         if models.get(&settings.model_id).is_none() {
             if let Some(first) = models.models.first() {
@@ -146,6 +150,11 @@ impl LinuxApp {
         if styles.get(&settings.style_id).is_none() {
             if let Some(first) = styles.styles.first() {
                 settings.style_id = first.id.clone();
+            }
+        }
+        if post_models.get(&settings.smart_model_id).is_none() {
+            if let Some(first) = post_models.models.first() {
+                settings.smart_model_id = first.id.clone();
             }
         }
         if !settings.hotkey.supported_on_linux() {
@@ -163,12 +172,14 @@ impl LinuxApp {
         let mut app = Self {
             settings,
             models,
+            post_models,
             styles,
             devices: {
                 let _ = &mut devices;
                 devices
             },
             worker: WorkerHandle::spawn(0),
+            smart_engine: SmartEngine::spawn(),
             hud: Arc::new(Mutex::new(HudState::default())),
             hotkey_rx,
             hotkey_tx,
@@ -356,18 +367,23 @@ impl LinuxApp {
                 if let Some(failure) = self.capture_error.take() {
                     messages.push(self.describe_capture_failure(&failure));
                 }
-                if !filtered.is_empty() {
-                    self.deliver_text(&filtered);
-                } else if messages.is_empty() {
-                    self.set_status(&t("status.no_speech"), false);
+                if !filtered.is_empty() && messages.is_empty() && self.settings.smart_enabled {
+                    let model = self
+                        .post_models
+                        .get(&self.settings.smart_model_id)
+                        .filter(|model| model.installed())
+                        .cloned();
+                    if let Some(model) = model {
+                        self.phase = Phase::Finishing;
+                        let path = model.dir().join(&model.files[0].name);
+                        self.set_status(&t("smart.processing"), false);
+                        self.smart_engine
+                            .postprocess(token, path, filtered, elapsed_ms);
+                        return;
+                    }
+                    messages.push(t("smart.model_missing"));
                 }
-                if !messages.is_empty() {
-                    self.present_error(&messages.join("\n"));
-                }
-                eprintln!(
-                    "DeepVoice: dictation finished in {elapsed_ms} ms ({} chars)",
-                    filtered.chars().count()
-                );
+                self.finish_dictation_text(&filtered, elapsed_ms, messages);
             }
             WorkerEvent::LoadError { token, message } => {
                 if token != self.active_token {
@@ -403,6 +419,46 @@ impl LinuxApp {
                     let message = self.describe_capture_failure(&failure);
                     self.present_error(&message);
                 }
+            }
+        }
+    }
+
+    fn finish_dictation_text(&mut self, text: &str, elapsed_ms: u128, mut messages: Vec<String>) {
+        if !text.is_empty() {
+            self.deliver_text(text);
+        } else if messages.is_empty() {
+            self.set_status(&t("status.no_speech"), false);
+        }
+        if !messages.is_empty() {
+            self.present_error(&messages.join("\n"));
+        }
+        eprintln!(
+            "DeepVoice: dictation finished in {elapsed_ms} ms ({} chars)",
+            text.chars().count()
+        );
+    }
+
+    fn poll_smart(&mut self) {
+        while let Ok(event) = self.smart_engine.rx.try_recv() {
+            if event.token != self.active_token {
+                continue;
+            }
+            self.phase = Phase::Idle;
+            match event.result {
+                Ok(text) if !text.trim().is_empty() => {
+                    self.set_status("", false);
+                    self.finish_dictation_text(text.trim(), event.elapsed_ms, Vec::new());
+                }
+                Ok(_) => self.finish_dictation_text(
+                    &event.original,
+                    event.elapsed_ms,
+                    vec![t("smart.empty_output")],
+                ),
+                Err(detail) => self.finish_dictation_text(
+                    &event.original,
+                    event.elapsed_ms,
+                    vec![tf("smart.error", &[("detail", &detail)])],
+                ),
             }
         }
     }
@@ -443,6 +499,7 @@ impl LinuxApp {
                     done,
                     total,
                 } => {
+                    let is_smart = self.post_models.get(&model_id).is_some();
                     if self
                         .download
                         .as_ref()
@@ -457,7 +514,11 @@ impl LinuxApp {
                         let percent = if total == 0 { 0 } else { (done.min(total) * 100 / total) };
                         self.set_status(
                             &tf(
-                                "model.downloading_status",
+                                if is_smart {
+                                    "smart.downloading_status"
+                                } else {
+                                    "model.downloading_status"
+                                },
                                 &[("file", &file), ("percent", &percent.to_string())],
                             ),
                             false,
@@ -737,6 +798,52 @@ impl LinuxApp {
         self.set_status(&t("model.download_started"), false);
         model_download::start(model, self.download_tx.clone());
     }
+
+    fn start_smart_download(&mut self) {
+        if self.download.is_some() {
+            return;
+        }
+        let Some(model) = self.post_models.get(&self.settings.smart_model_id).cloned() else {
+            return;
+        };
+        if model.installed() {
+            return;
+        }
+        let total = model.total_bytes().max(1);
+        let file = model.files.first().map(|file| file.name.clone()).unwrap_or_default();
+        self.download = Some(DownloadProgress {
+            model_id: model.id.clone(),
+            file,
+            done: 0,
+            total,
+        });
+        self.set_status(&t("model.download_started"), false);
+        model_download::start(model, self.download_tx.clone());
+    }
+
+    fn delete_smart_model(&mut self) {
+        if self.phase != Phase::Idle || self.model_loading {
+            self.set_status(&t("smart.delete_busy"), true);
+            return;
+        }
+        if self.download.is_some() {
+            return;
+        }
+        let Some(model) = self.post_models.get(&self.settings.smart_model_id).cloned() else {
+            return;
+        };
+        if !model.installed() {
+            return;
+        }
+        self.smart_engine.unload();
+        match fs::remove_dir_all(model.dir()) {
+            Ok(()) => self.set_status(&t("smart.deleted"), false),
+            Err(error) => self.set_status(
+                &tf("smart.delete_failed", &[("detail", &error.to_string())]),
+                true,
+            ),
+        }
+    }
 }
 
 impl eframe::App for LinuxApp {
@@ -752,6 +859,7 @@ impl eframe::App for LinuxApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
         self.poll_worker();
+        self.poll_smart();
         self.poll_downloads();
         self.poll_hotkeys();
         self.tick_timers(Instant::now());
@@ -886,7 +994,11 @@ impl LinuxApp {
                         t("model.unloaded")
                     };
                     ui.label(RichText::new(state).color(Color32::from_gray(170)));
-                    if let Some(download) = &self.download {
+                    if let Some(download) = self
+                        .download
+                        .as_ref()
+                        .filter(|download| self.models.get(&download.model_id).is_some())
+                    {
                         let fraction = if download.total == 0 {
                             0.0
                         } else {
@@ -976,6 +1088,103 @@ impl LinuxApp {
                         .small()
                         .color(Color32::from_gray(150)),
                 );
+                ui.add_space(8.0);
+
+                ui.heading(t("section.smart"));
+                let smart_toggled = ui
+                    .checkbox(&mut self.settings.smart_enabled, t("smart.enable"))
+                    .changed();
+                if smart_toggled {
+                    let _ = self.settings.save();
+                    if !self.settings.smart_enabled {
+                        self.smart_engine.unload();
+                    }
+                }
+                ui.horizontal(|ui| {
+                    ui.label(t("smart.model_label"));
+                    let old_smart_model = self.settings.smart_model_id.clone();
+                    let selected_text = self
+                        .post_models
+                        .get(&self.settings.smart_model_id)
+                        .map(|model| model.name.clone())
+                        .unwrap_or_default();
+                    egui::ComboBox::from_id_salt("smart_model")
+                        .width(520.0)
+                        .selected_text(selected_text)
+                        .show_ui(ui, |ui| {
+                            for model in &self.post_models.models {
+                                let label = if model.installed() {
+                                    format!("{} · {} MB", model.name, model.size_mb)
+                                } else {
+                                    format!("{} — {}", model.name, t("model.not_installed"))
+                                };
+                                ui.selectable_value(
+                                    &mut self.settings.smart_model_id,
+                                    model.id.clone(),
+                                    label,
+                                );
+                            }
+                        });
+                    if old_smart_model != self.settings.smart_model_id {
+                        let _ = self.settings.save();
+                        self.smart_engine.unload();
+                    }
+                });
+                let smart_installed = self
+                    .post_models
+                    .get(&self.settings.smart_model_id)
+                    .is_some_and(|model| model.installed());
+                ui.horizontal(|ui| {
+                    if let Some(download) = self
+                        .download
+                        .as_ref()
+                        .filter(|download| self.post_models.get(&download.model_id).is_some())
+                    {
+                        let fraction = if download.total == 0 {
+                            0.0
+                        } else {
+                            (download.done as f32 / download.total as f32).clamp(0.0, 1.0)
+                        };
+                        ui.add(
+                            egui::ProgressBar::new(fraction)
+                                .desired_width(280.0)
+                                .text(format!("{}%", (fraction * 100.0).round() as u64)),
+                        );
+                    } else if !smart_installed {
+                        if ui.button(t("smart.download_button")).clicked() {
+                            self.start_smart_download();
+                        }
+                    } else if ui.button(t("smart.delete_button")).clicked() {
+                        self.delete_smart_model();
+                    }
+                    if ui.button(t("smart.search_button")).clicked() {
+                        let _ = std::process::Command::new("xdg-open")
+                            .arg("https://huggingface.co/models?library=gguf&sort=trending&search=instruct")
+                            .spawn();
+                    }
+                });
+                ui.label(
+                    RichText::new(t(if smart_installed {
+                        "smart.ready"
+                    } else {
+                        "smart.not_installed"
+                    }))
+                    .small()
+                    .color(Color32::from_gray(170)),
+                );
+                ui.label(
+                    RichText::new(t("smart.enable_hint"))
+                        .small()
+                        .color(Color32::from_gray(150)),
+                );
+                ui.label(
+                    RichText::new(t("smart.note"))
+                        .small()
+                        .color(Color32::from_gray(150)),
+                );
+                if smart_toggled && self.settings.smart_enabled && !smart_installed {
+                    self.set_status(&t("smart.model_missing"), false);
+                }
                 ui.add_space(8.0);
 
                 ui.heading(t("section.input"));

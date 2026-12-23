@@ -15,6 +15,7 @@ Installed macOS instance: [/Applications/DeepVoice.app](/Applications/DeepVoice.
 - **Dictionary**: one line per rule, `heard phrase = replacement`; matching is case-insensitive and whole-word, and longer phrases are processed first.
 - **Microphones**: a priority list. The first available row wins; rows can be dragged with the mouse, and there are **Up**/**Down** buttons. The first row defaults to **System default microphone** (follows the OS choice), followed by all other inputs. Devices connected later are automatically added at the end.
 - **Model auto-unload**: by default after **30 minutes** without dictation; in Settings you can choose 15 / 30 / 60 minutes, "never", or **"after every dictation"** — then the model is unloaded immediately after text insertion and loaded again on the next key press.
+- **Smart post-processing (optional, off by default)**: a local GGUF language model rewrites the recognized text — adds punctuation and capital letters, removes filler words and self-corrections. The recommended **Qwen3 4B Instruct 2507 (Q4_K_M)** model is downloaded from Hugging Face on demand and runs locally through `llama.cpp`; no transcript leaves the machine. If the model is missing or fails, the raw transcript is inserted and an error is shown.
 - **Two interface languages**: Russian and English (`auto` follows the OS language). Languages are JSON files with keys; a third language can be added without rebuilding.
 - **Menu bar and Dock icon (macOS)**: a left click on the menu bar icon opens Settings immediately, and a right click opens a menu with **Quit DeepVoice**. You can hide the menu bar icon and/or show DeepVoice in the Dock; if both are hidden, Settings opens on the next launch of the app.
 
@@ -43,7 +44,8 @@ Build dependencies:
 
 ```bash
 sudo apt-get install build-essential pkg-config libasound2-dev libssl-dev \
-  libx11-dev libxkbcommon-dev libegl1-mesa-dev libgl1-mesa-dev xdotool
+  libx11-dev libxkbcommon-dev libegl1-mesa-dev libgl1-mesa-dev \
+  clang libclang-dev cmake xdotool
 ```
 
 Install for the user:
@@ -110,6 +112,30 @@ checkbox in Settings (LaunchAgent on macOS, XDG autostart on Linux).
 There is also a CLI for deletion and autostart: `deepvoice delete-model [id]`,
 `deepvoice autostart on|off`.
 
+## Smart post-processing (optional local LLM)
+
+In the **Smart post-processing** section of Settings, tick **Enable Smart cleanup
+(local LLM)**, choose the Smart model, and click **Download Smart model**. The
+recommended model is **Qwen3 4B Instruct 2507 (Q4_K_M)** — Apache-2.0, about
+2.5 GB, with a 4096-token context. Two smaller Qwen2.5 alternatives are listed
+for speed; they obey cleanup instructions less reliably. The model lives in
+`~/.deepvoice/models/post-<id>/` and is verified with SHA-256 like the speech
+model.
+
+Smart runs after GigaAM and the dictionary, before insertion. On a failure or
+empty answer, the original transcript is inserted. Disabling Smart stops using
+the LLM and unloads it from RAM; deletion removes its files. The runtime is
+`llama-cpp-2` 0.1.161 (llama.cpp, Metal on macOS); the prompt templates live in
+`resources/smart_prompts/` (chosen by the transcript script in `src/smart.rs`).
+
+The list is in `resources/postprocess_models.json`; a user override lives at
+`~/.deepvoice/models/postprocess_catalog.json` (same JSON shape, including
+`files[].url`, `size_bytes`, `sha256`). Any GGUF instruct model with a built-in
+chat template can be added there. Details about the FluidVoice behaviour this
+follows are in [docs/FLUIDVOICE-NOTES.md](docs/FLUIDVOICE-NOTES.md). CLI helpers
+for testing: `deepvoice download-smart [id]` and
+`deepvoice postprocess "your transcript"`.
+
 An analysis of the FluidVoice implementation (direct Unicode input and smart post-processing) is in [docs/FLUIDVOICE-NOTES.md](docs/FLUIDVOICE-NOTES.md).
 
 ## How to add a language
@@ -125,8 +151,8 @@ English is the working language of this project: source code, comments, commit
 messages, scripts, documentation, and English UI strings are written in
 English. Russian belongs only in localization resources:
 `resources/i18n/ru.json` and `resources/ru.lproj/InfoPlist.strings`. Quoted
-Russian speech, ASR transcripts, dictionary terms, and test phrases are
-language data, not interface text.
+Russian speech, ASR transcripts, dictionary terms, test phrases, and the LLM
+cleanup prompts in `resources/smart_prompts/` are language data, not interface text.
 
 Add user-visible strings through `i18n::t` / `i18n::tf` and add both `en` and
 `ru` entries; do not embed translated prose in Rust or AppKit code. When adding
@@ -142,13 +168,13 @@ cargo test
 DEEPVOICE_SIGN_IDENTITY=auto ./scripts/build-app.sh   # build/DeepVoice.app
 ```
 
-Requires Rust 1.100+ (Homebrew `brew install rust`), Xcode. For signing, the script uses an Apple Development identity; without one it signs ad-hoc (`-`).
+Requires Rust 1.100+ (Homebrew `brew install rust`), Xcode, and `cmake` (`brew install cmake`) for llama.cpp. For signing, the script uses an Apple Development identity; without one it signs ad-hoc (`-`).
 
 Linux: see the section above. The .app build script also looks for `libonnxruntime*.dylib`, but the current ONNX Runtime is linked statically, so the `.app` is self-contained.
 
 ## Verification and measurements
 
-- `cargo test` — 14+ unit tests (dictionary, style, normalization, layout, localization, model format).
+- `cargo test` — 16 unit tests (dictionary, style, normalization, layout, localization, model format).
 - `scripts/measure-memory.sh <pid|name> <label>` — RSS + Activity Monitor-like footprint + dirty.
 - `docs/COMPARISON.md` — comparison with installed FluidVoice 1.6.15 and methodology.
 - `docs/TESTING.md` — test log, including the no-permissions path (`DEEPVOICE_TEST_WAV`, `DEEPVOICE_PRELOAD`, `DEEPVOICE_IDLE_TEST_SECS`).

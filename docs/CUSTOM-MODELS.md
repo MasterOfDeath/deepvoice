@@ -84,3 +84,39 @@ separately. It would need: requests to the HF API, parsing of filenames/variants
 SHA-256 verification, writing to `catalog.json`, and background downloading. This is a separate
 task involving network requests and handling large files; the basic manual path
 above already works without engine changes.
+
+## Smart post-processing models (GGUF / llama.cpp)
+
+Smart is a separate optional pipeline after GigaAM: a local LLM rewrites the
+recognized text (punctuation, filler removal, self-corrections). Its catalog is
+`resources/postprocess_models.json`, overridden by
+`~/.deepvoice/models/postprocess_catalog.json`. The schema is the same as for
+speech models, but `files` should contain one `.gguf` file:
+
+```json
+{
+  "models": [{
+    "id": "my-cleanup-model",
+    "name": "My cleanup model",
+    "summary": "Smart cleanup",
+    "directory": "post-my-cleanup-model",
+    "size_mb": 1000,
+    "files": [{
+      "name": "model-q4_k_m.gguf",
+      "size_bytes": 1000000000,
+      "sha256": "<sha256>",
+      "url": "https://huggingface.co/<repo>/resolve/main/model-q4_k_m.gguf"
+    }]
+  }]
+}
+```
+
+Download it from Settings (**Download Smart model**) or with
+`deepvoice download-smart my-cleanup-model`. The file must be a GGUF instruct
+model with an embedded chat template llama.cpp can apply; a plain base model or
+a model without a template will fail and DeepVoice will fall back to the raw
+transcript. The default is **Qwen3 4B Instruct 2507 (Q4_K_M)**. See
+[FLUIDVOICE-NOTES.md](FLUIDVOICE-NOTES.md) for links, hashes, runtime details,
+prompt files and measured results. Use the **Search GGUF models on Hugging
+Face…** button as a starting point; the app does not yet auto-import an
+arbitrary HF repository.

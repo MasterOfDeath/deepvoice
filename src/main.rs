@@ -25,6 +25,7 @@ mod overlay;
 mod perm;
 mod settings;
 mod signal;
+mod smart;
 #[cfg(target_os = "macos")]
 mod settings_ui;
 mod worker;
@@ -106,6 +107,65 @@ fn main() -> Result<()> {
             std::fs::remove_dir_all(model.dir())
                 .map_err(|error| anyhow::anyhow!("{}: {error}", model.dir().display()))?;
             println!("DELETED {}", model.dir().display());
+            return Ok(());
+        }
+        Some("download-smart") => {
+            let (settings, _) = settings::AppSettings::load();
+            let catalog = settings::ModelCatalog::load_postprocess();
+            let id = args
+                .get(2)
+                .cloned()
+                .unwrap_or(settings.smart_model_id.clone());
+            let model = catalog
+                .get(&id)
+                .cloned()
+                .ok_or_else(|| anyhow::anyhow!("unknown Smart model id: {id}"))?;
+            println!("Downloading {} to {}", model.name, model.dir().display());
+            let (tx, rx) = std::sync::mpsc::channel();
+            model_download::start(model.clone(), tx);
+            let mut last_percent = 0u64;
+            loop {
+                match rx.recv() {
+                    Ok(model_download::DownloadEvent::Progress { done, total, .. }) => {
+                        let percent = if total == 0 { 100 } else { done.min(total) * 100 / total };
+                        if percent >= last_percent + 5 || percent == 100 {
+                            println!("{percent}%");
+                            last_percent = percent;
+                        }
+                    }
+                    Ok(model_download::DownloadEvent::Finished { result, .. }) => {
+                        result.map_err(|error| anyhow::anyhow!(error))?;
+                        break;
+                    }
+                    Err(_) => anyhow::bail!("download thread ended unexpectedly"),
+                }
+            }
+            println!("SMART_MODEL_READY {}", model.dir().display());
+            return Ok(());
+        }
+        Some("postprocess") => {
+            let (settings, _) = settings::AppSettings::load();
+            let catalog = settings::ModelCatalog::load_postprocess();
+            let Some(model) = catalog.get(&settings.smart_model_id).filter(|m| m.installed()).or_else(|| {
+                catalog.models.iter().find(|m| m.installed())
+            }) else {
+                anyhow::bail!("no installed Smart model (run: deepvoice download-smart)");
+            };
+            let text = args
+                .get(2..)
+                .filter(|parts| !parts.is_empty())
+                .map(|parts| parts.join(" "))
+                .ok_or_else(|| anyhow::anyhow!("usage: deepvoice postprocess <transcript>"))?;
+            let engine = smart::SmartEngine::spawn();
+            engine.postprocess(1, model.dir().join(&model.files[0].name), text, 0);
+            let event = engine
+                .rx
+                .recv()
+                .map_err(|_| anyhow::anyhow!("Smart worker stopped"))?;
+            match event.result {
+                Ok(text) => println!("{text}"),
+                Err(error) => anyhow::bail!("Smart cleanup failed: {error}"),
+            }
             return Ok(());
         }
         Some("record-test") => {

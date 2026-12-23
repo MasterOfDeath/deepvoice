@@ -14,6 +14,7 @@ use crate::settings::{
     UNLOAD_AFTER_EACH, apply_dictionary, parse_dictionary_text, settings_path,
 };
 use crate::settings_ui::{self, SettingsWindow};
+use crate::smart::SmartEngine;
 use crate::worker::{WorkerEvent, WorkerHandle, WorkerMsg};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
@@ -117,6 +118,26 @@ define_class!(
         fn open_model_search_selector(&self, _sender: &AnyObject) {
             with_state(|state| state.open_model_search());
         }
+        #[unsafe(method(smartEnabledChanged:))]
+        fn smart_enabled_changed_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.smart_enabled_changed());
+        }
+        #[unsafe(method(smartModelChanged:))]
+        fn smart_model_changed_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.smart_model_changed());
+        }
+        #[unsafe(method(downloadSmartModel:))]
+        fn download_smart_model_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.download_smart_model());
+        }
+        #[unsafe(method(deleteSmartModel:))]
+        fn delete_smart_model_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.delete_smart_model());
+        }
+        #[unsafe(method(openSmartSearch:))]
+        fn open_smart_search_selector(&self, _sender: &AnyObject) {
+            with_state(|state| state.open_smart_search());
+        }
         #[unsafe(method(menuBarVisibilityChanged:))]
         fn menu_bar_visibility_selector(&self, _sender: &AnyObject) {
             with_state(|state| state.icon_visibility_changed());
@@ -189,12 +210,14 @@ pub struct AppState {
     controller: Retained<Controller>,
     settings: AppSettings,
     models: ModelCatalog,
+    post_models: ModelCatalog,
     styles: StyleCatalog,
     devices: Vec<InputDeviceInfo>,
     settings_window: Option<SettingsWindow>,
     status_item: Option<Retained<NSStatusItem>>,
     status_menu: Option<Retained<NSMenu>>,
     worker: WorkerHandle,
+    smart_engine: SmartEngine,
     overlay: Overlay,
     hotkey_tx: Sender<HotkeySignal>,
     hotkey_rx: Receiver<HotkeySignal>,
@@ -313,6 +336,7 @@ impl AppState {
         i18n::set_current(&i18n::resolve_language("auto"));
         let (mut settings, startup_warning) = AppSettings::load();
         let models = ModelCatalog::load();
+        let post_models = ModelCatalog::load_postprocess();
         let styles = StyleCatalog::load();
         if models.get(&settings.model_id).is_none() {
             if let Some(first) = models.models.first() {
@@ -343,6 +367,7 @@ impl AppState {
             effective_idle_secs(settings.idle_minutes)
         };
         let worker = WorkerHandle::spawn(idle_secs);
+        let smart_engine = SmartEngine::spawn();
         worker.send(WorkerMsg::SetUnloadAfterEach(settings.unload_after_each));
         let overlay = Overlay::new(mtm);
         let _ = &mut devices;
@@ -351,12 +376,14 @@ impl AppState {
             controller,
             settings,
             models,
+            post_models,
             styles,
             devices,
             settings_window: None,
             status_item: None,
             status_menu: None,
             worker,
+            smart_engine,
             overlay,
             hotkey_tx,
             hotkey_rx,
@@ -402,6 +429,7 @@ impl AppState {
             &self.controller,
             &self.settings,
             &self.models,
+            &self.post_models,
             &self.styles,
             self.model_loaded,
             self.model_loading,
@@ -461,6 +489,7 @@ impl AppState {
         }
         insert::poll_restore();
         self.drain_worker();
+        self.poll_smart();
         self.drain_downloads();
         self.drain_hotkeys();
         while let Ok(granted) = self.mic_permission_rx.try_recv() {
@@ -678,6 +707,7 @@ impl AppState {
                     done,
                     total,
                 } => {
+                    let is_smart = self.post_models.get(&model_id).is_some();
                     let matches = self
                         .download
                         .as_ref()
@@ -691,16 +721,25 @@ impl AppState {
                         });
                         let percent = if total == 0 { 0 } else { (done.min(total) * 100 / total) };
                         let text = tf(
-                            "model.downloading_status",
+                            if is_smart {
+                                "smart.downloading_status"
+                            } else {
+                                "model.downloading_status"
+                            },
                             &[("file", &file), ("percent", &percent.to_string())],
                         );
                         if let Some(window) = self.settings_window.as_ref() {
-                            window.set_download_ui(false, Some((done, total)));
+                            if is_smart {
+                                window.set_smart_ui(false, Some((done, total)));
+                            } else {
+                                window.set_download_ui(false, Some((done, total)));
+                            }
                             window.set_status(&text, false);
                         }
                     }
                 }
                 DownloadEvent::Finished { model_id, result } => {
+                    let is_smart = self.post_models.get(&model_id).is_some();
                     if self
                         .download
                         .as_ref()
@@ -708,12 +747,20 @@ impl AppState {
                     {
                         self.download = None;
                     }
-                    let installed = self
-                        .models
-                        .get(&self.settings.model_id)
-                        .is_some_and(|model| model.installed());
                     if let Some(window) = self.settings_window.as_ref() {
-                        window.set_download_ui(installed, None);
+                        if is_smart {
+                            let installed = self
+                                .post_models
+                                .get(&self.settings.smart_model_id)
+                                .is_some_and(|model| model.installed());
+                            window.set_smart_ui(installed, None);
+                        } else {
+                            let installed = self
+                                .models
+                                .get(&self.settings.model_id)
+                                .is_some_and(|model| model.installed());
+                            window.set_download_ui(installed, None);
+                        }
                         match result {
                             Ok(()) => window.set_status(&t("model.downloaded"), false),
                             Err(detail) => window.set_status(
@@ -796,30 +843,29 @@ impl AppState {
                 if let Some(capture_error) = self.capture_error.take() {
                     messages.push(self.describe_capture_failure(&capture_error));
                 }
-                if self.selftest_mode {
-                    eprintln!("SELFTEST_FINAL: {filtered}");
-                    self.selftest_mode = false;
-                } else if !filtered.is_empty() {
-                    if perm::accessibility_trusted() {
-                        insert::paste_text(&filtered);
-                    } else {
-                        messages.push(t("error.accessibility_permission"));
+                if !self.selftest_mode
+                    && !filtered.is_empty()
+                    && messages.is_empty()
+                    && self.settings.smart_enabled
+                {
+                    let model = self
+                        .post_models
+                        .get(&self.settings.smart_model_id)
+                        .filter(|model| model.installed())
+                        .cloned();
+                    if let Some(model) = model {
+                        self.phase = Phase::Finishing;
+                        if let Some(window) = self.settings_window.as_ref() {
+                            window.set_status(&t("smart.processing"), false);
+                        }
+                        let path = model.dir().join(&model.files[0].name);
+                        self.smart_engine
+                            .postprocess(token, path, filtered, elapsed_ms);
+                        return;
                     }
+                    messages.push(t("smart.model_missing"));
                 }
-                if let Some(window) = self.settings_window.as_ref() {
-                    window.set_model_state(self.model_loaded, false);
-                }
-                if !messages.is_empty() {
-                    self.present_error(&messages.join("\n"));
-                } else if filtered.is_empty() {
-                    self.set_status(&t("status.no_speech"), false);
-                }
-                if !self.quitting {
-                    eprintln!(
-                        "DeepVoice: dictation finished in {elapsed_ms} ms ({} chars)",
-                        filtered.chars().count()
-                    );
-                }
+                self.deliver_dictation_text(&filtered, elapsed_ms, messages);
             }
             WorkerEvent::LoadError { token, message } => {
                 if token != self.active_token && token != 0 {
@@ -863,6 +909,64 @@ impl AppState {
                 } else {
                     let message = self.describe_capture_failure(&failure);
                     self.present_error(&message);
+                }
+            }
+        }
+    }
+
+    fn deliver_dictation_text(&mut self, text: &str, elapsed_ms: u128, mut messages: Vec<String>) {
+        if self.selftest_mode {
+            eprintln!("SELFTEST_FINAL: {text}");
+            self.selftest_mode = false;
+        } else if !text.is_empty() {
+            if perm::accessibility_trusted() {
+                insert::paste_text(text);
+            } else {
+                messages.push(t("error.accessibility_permission"));
+            }
+        }
+        if let Some(window) = self.settings_window.as_ref() {
+            window.set_model_state(self.model_loaded, false);
+        }
+        if !messages.is_empty() {
+            self.present_error(&messages.join("\n"));
+        } else if text.is_empty() {
+            self.set_status(&t("status.no_speech"), false);
+        }
+        if !self.quitting {
+            eprintln!(
+                "DeepVoice: dictation finished in {elapsed_ms} ms ({} chars)",
+                text.chars().count()
+            );
+        }
+    }
+
+    fn poll_smart(&mut self) {
+        while let Ok(event) = self.smart_engine.rx.try_recv() {
+            if event.token != self.active_token {
+                continue;
+            }
+            self.phase = Phase::Idle;
+            match event.result {
+                Ok(text) if !text.trim().is_empty() => {
+                    if let Some(window) = self.settings_window.as_ref() {
+                        window.set_status("", false);
+                    }
+                    self.deliver_dictation_text(text.trim(), event.elapsed_ms, Vec::new());
+                }
+                Ok(_) => {
+                    self.deliver_dictation_text(
+                        &event.original,
+                        event.elapsed_ms,
+                        vec![t("smart.empty_output")],
+                    );
+                }
+                Err(detail) => {
+                    self.deliver_dictation_text(
+                        &event.original,
+                        event.elapsed_ms,
+                        vec![tf("smart.error", &[("detail", &detail)])],
+                    );
                 }
             }
         }
@@ -1149,6 +1253,13 @@ impl AppState {
         }
     }
 
+    fn open_smart_search(&mut self) {
+        const URL: &str = "https://huggingface.co/models?library=gguf&sort=trending&search=instruct";
+        if let Some(url) = NSURL::URLWithString(&NSString::from_str(URL)) {
+            let _ = NSWorkspace::sharedWorkspace().openURL(&url);
+        }
+    }
+
     fn autostart_changed(&mut self) {
         let Some(window) = self.settings_window.as_ref() else {
             return;
@@ -1164,6 +1275,119 @@ impl AppState {
                 window.set_autostart(self.settings.autostart);
                 self.set_status(
                     &tf("status.autostart_failed", &[("detail", &error)]),
+                    true,
+                );
+            }
+        }
+    }
+
+    fn smart_enabled_changed(&mut self) {
+        let Some(window) = self.settings_window.as_ref() else {
+            return;
+        };
+        let enabled = window.selected_smart_enabled();
+        self.settings.smart_enabled = enabled;
+        let _ = self.settings.save();
+        if !enabled {
+            self.smart_engine.unload();
+        }
+        let installed = self
+            .post_models
+            .get(&self.settings.smart_model_id)
+            .is_some_and(|model| model.installed());
+        window.set_smart_ui(installed, None);
+        if enabled && !installed {
+            self.set_status(&t("smart.model_missing"), false);
+        } else {
+            self.set_status(&t("status.settings_saved"), false);
+        }
+    }
+
+    fn smart_model_changed(&mut self) {
+        let Some(window) = self.settings_window.as_ref() else {
+            return;
+        };
+        let Some(id) = window.selected_smart_model().cloned() else {
+            return;
+        };
+        if id == self.settings.smart_model_id {
+            return;
+        }
+        self.settings.smart_model_id = id;
+        let _ = self.settings.save();
+        self.smart_engine.unload();
+        let installed = self
+            .post_models
+            .get(&self.settings.smart_model_id)
+            .is_some_and(|model| model.installed());
+        window.set_smart_ui(installed, None);
+        self.set_status(&t("status.settings_saved"), false);
+    }
+
+    fn download_smart_model(&mut self) {
+        if self.download.is_some() {
+            return;
+        }
+        let Some(id) = self
+            .settings_window
+            .as_ref()
+            .and_then(|window| window.selected_smart_model().cloned())
+        else {
+            return;
+        };
+        let Some(model) = self.post_models.get(&id).cloned() else {
+            return;
+        };
+        if model.installed() {
+            return;
+        }
+        let total = model.total_bytes().max(1);
+        let file = model.files.first().map(|file| file.name.clone()).unwrap_or_default();
+        self.download = Some(DownloadProgress {
+            model_id: model.id.clone(),
+            file,
+            done: 0,
+            total,
+        });
+        if let Some(window) = self.settings_window.as_ref() {
+            window.set_smart_ui(false, Some((0, total)));
+            window.set_status(&t("model.download_started"), false);
+        }
+        model_download::start(model, self.download_tx.clone());
+    }
+
+    fn delete_smart_model(&mut self) {
+        if self.phase != Phase::Idle || self.model_loading {
+            self.set_status(&t("smart.delete_busy"), true);
+            return;
+        }
+        if self.download.is_some() {
+            return;
+        }
+        let Some(id) = self
+            .settings_window
+            .as_ref()
+            .and_then(|window| window.selected_smart_model().cloned())
+        else {
+            return;
+        };
+        let Some(model) = self.post_models.get(&id).cloned() else {
+            return;
+        };
+        if !model.installed() {
+            return;
+        }
+        self.smart_engine.unload();
+        match fs::remove_dir_all(model.dir()) {
+            Ok(()) => {
+                if let Some(window) = self.settings_window.as_ref() {
+                    window.set_smart_ui(false, None);
+                }
+                self.set_status(&t("smart.deleted"), false);
+            }
+            Err(error) => {
+                self.set_status(
+                    &tf("smart.delete_failed", &[("detail", &error.to_string())]),
                     true,
                 );
             }

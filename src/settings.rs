@@ -9,6 +9,7 @@ pub const BUNDLE_ID: &str = "com.deepvoice.app";
 /// UI sentinel for the "unload after every dictation" choice in the idle
 /// dropdown. The real setting is stored separately in `unload_after_each`.
 pub const UNLOAD_AFTER_EACH: u64 = u64::MAX;
+pub const DEFAULT_SMART_MODEL_ID: &str = "qwen3-4b-instruct-2507-q4_k_m";
 
 pub fn data_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("DEEPVOICE_DATA_DIR") {
@@ -334,6 +335,11 @@ pub struct AppSettings {
     pub unload_after_each: bool,
     pub show_in_menu_bar: bool,
     pub show_in_dock: bool,
+    /// Optional local-LLM cleanup after speech recognition.
+    #[serde(default)]
+    pub smart_enabled: bool,
+    #[serde(default = "default_smart_model_id")]
+    pub smart_model_id: String,
     /// Start DeepVoice at user login (LaunchAgent on macOS, XDG autostart on
     /// Linux). The login item itself is authoritative; this stores the choice
     /// shown in Settings and lets apply() recreate/remove the entry.
@@ -354,6 +360,8 @@ impl Default for AppSettings {
             unload_after_each: false,
             show_in_menu_bar: true,
             show_in_dock: false,
+            smart_enabled: false,
+            smart_model_id: DEFAULT_SMART_MODEL_ID.into(),
             autostart: false,
             replacements: Vec::new(),
             mic_priority: vec![MicPreference::SystemDefault],
@@ -516,6 +524,23 @@ impl ModelCatalog {
     pub fn selected_or_first(&self, id: &str) -> Option<&ModelDefinition> {
         self.get(id).or_else(|| self.models.first())
     }
+
+    /// Post-processing (Smart) LLM catalog. A user-editable override lives at
+    /// ~/.deepvoice/models/postprocess_catalog.json, mirroring ModelCatalog.
+    pub fn load_postprocess() -> Self {
+        let user_catalog = models_dir().join("postprocess_catalog.json");
+        let bytes = fs::read(&user_catalog)
+            .unwrap_or_else(|_| include_bytes!("../resources/postprocess_models.json").to_vec());
+        serde_json::from_slice(&bytes).unwrap_or_else(|err| {
+            eprintln!("DeepVoice: invalid post-processing model catalog: {err}");
+            serde_json::from_str(include_str!("../resources/postprocess_models.json"))
+                .expect("bundled post-processing model catalog is valid")
+        })
+    }
+}
+
+fn default_smart_model_id() -> String {
+    DEFAULT_SMART_MODEL_ID.into()
 }
 
 /// Parse the simple, human-friendly dictionary editor format:
