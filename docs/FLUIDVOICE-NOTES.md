@@ -1,97 +1,96 @@
-# FluidVoice: вставка без буфера и «умная» постобработка
+# FluidVoice: clipboard-free insertion and "smart" post-processing
 
-Разбор исходников FluidVoice (репозиторий [`altic-dev/FluidVoice`](https://github.com/altic-dev/FluidVoice),
-коммит `683edfa`, 23.12.2026). Это заметки по чужой реализации, не наши настройки.
+An analysis of the FluidVoice source (repository [`altic-dev/FluidVoice`](https://github.com/altic-dev/FluidVoice),
+commit `683edfa`, 23 December 2026). These are notes on someone else's implementation, not our settings.
 
-## Как FluidVoice вставляет текст
+## How FluidVoice inserts text
 
-Основной путь в `Sources/Fluid/Services/TypingService.swift` — **не буфер обмена**:
+The main path in `Sources/Fluid/Services/TypingService.swift` — **not the clipboard**:
 
-- `insertTextBulkInstant(text:targetPID:)` берёт PID активного приложения и отправляет синтетические
-  Unicode-клавиши через `CGEventKeyboardSetUnicodeString` + `CGEvent.postToPid`.
-- Текст режется на чанки по 200 UTF-16 code units (суррогатные пары не разрываются).
-- Если прямой путь недоступен, есть запасные варианты: через Accessibility API
-  (`AXUIElement`), HID-события и clipboard-вставка Cmd+V.
-- Clipboard-путь в `PasteDeliveryCoordinator.swift` делает собственный снимок всех типов/данных
-  буфера, пишет текст, ждёт около 500 мс и восстанавливает снимок, проверяя `changeCount`
-  и содержимое после записи. Есть отдельный параметр `preserveTranscriptOnClipboard` —
-  при желании можно оставить текст диктовки в буфере.
+- `insertTextBulkInstant(text:targetPID:)` takes the active app's PID and sends synthetic
+  Unicode keystrokes via `CGEventKeyboardSetUnicodeString` + `CGEvent.postToPid`.
+- Text is split into chunks of 200 UTF-16 code units (surrogate pairs are not split).
+- If the direct path is unavailable, there are fallbacks: through the Accessibility API
+  (`AXUIElement`), HID events, and clipboard insertion with Cmd+V.
+- The clipboard path in `PasteDeliveryCoordinator.swift` takes its own snapshot of all clipboard
+  types/data, writes the text, waits about 500 ms, and restores the snapshot, checking `changeCount`
+  and the content after writing. There is a separate `preserveTranscriptOnClipboard` parameter —
+  if desired, you can leave the dictation text on the clipboard.
 
-Вывод: отсутствие текста диктовки в буфере у FluidVoice — следствие основного прямого
-Unicode-ввода, а не какой-то очистки буфера. DeepVoice теперь делает так же: прямой
-Unicode-ввод в PID активного приложения, а Cmd+V с восстановлением буфера остался
-только резервным путём.
+Conclusion: the absence of dictation text in FluidVoice's clipboard is a consequence of the primary
+direct Unicode input, not some kind of clipboard cleanup. DeepVoice now does the same: direct
+Unicode input into the active app's PID, while Cmd+V with clipboard restoration remains
+only as a fallback path.
 
-## Режим Smart (Fluid Intelligence): как он на самом деле устроен
+## Smart mode (Fluid Intelligence): how it actually works
 
-В меню режимов оверлея у FluidVoice два основных пункта: **Basic** («Without Fluid
-Intelligence», текст остаётся как распознан) и **Smart** («With Fluid Intelligence»,
-«Removes rambling, fixes mistakes, and formats your text»). В интерфейсе Smart может
-подписываться `Smart · Fluid-1` / `Smart — Fluid-1`. Это не название отдельного
-промпта, а **маршрут постобработки после ASR**:
+In FluidVoice's overlay mode menu there are two main items: **Basic** ("Without Fluid
+Intelligence", text stays as recognized) and **Smart** ("With Fluid Intelligence",
+"Removes rambling, fixes mistakes, and formats your text"). In the interface, Smart may be
+labeled `Smart · Fluid-1` / `Smart — Fluid-1`. This is not the name of a separate
+prompt but a **post-ASR post-processing route**:
 
 ```text
-аудио → Fluid Speech (ASR) → сырой текст
-        ├─ Basic: как распознано → вставка
-        └─ Smart: LLM-очистка → applyGAAVFormatting → вставка
+audio → Fluid Speech (ASR) → raw text
+        ├─ Basic: as recognized → insertion
+        └─ Smart: LLM cleanup → applyGAAVFormatting → insertion
 ```
 
-### Маршрутизация в коде
+### Routing in the code
 
-- В `SettingsStore.DictationPromptSelection` есть `.off` (Basic), `.privateAI`
-  (Smart, локальная Fluid-1), `.default`/`.profile` (внешний провайдер и свои
-  промпт-профили). Выбор хранится отдельно для основного и второго шортката;
-  у чистой установки без настроенного провайдера/модели пункт Smart недоступен.
-- `DictationPostProcessingService.process(_:)` получает уже готовый текст ASR и
-  разрешает маршрут (`DictationProviderRoute.resolveForPostProcessing`). Для
-  `.privateAI` вызывается
-  `PrivateAIIntegrationService.shared.enhanceDictation(...)` с:
-  `RuntimeConfiguration` (модель, локальный путь, `usesFluid1Boost`,
-  `usesStablePromptPrefixKVCache`, лимит контекста — на этой машине 4096 токенов)
-  и `AppContext.dictationStyle`, взятым из Cleanup Style текущего приложения.
-- После ответа LLM текст проходит `ASRService.applyGAAVFormatting` и только потом
-  отдаётся в `TypingService` для вставки.
-- Если выбран внешний провайдер (OpenAI, Groq, custom), вместо локальной Fluid-1
-  берётся `effectiveDictationSystemPrompt`, `DictationPromptRequest(promptText:
-  transcript:)` и `LLMClient.call(...)` с температурой около 0.2. Можно назначить
-  свой промпт-профиль и маршрут по приложению.
+- `SettingsStore.DictationPromptSelection` has `.off` (Basic), `.privateAI`
+  (Smart, local Fluid-1), `.default`/`.profile` (external provider and custom
+  prompt profiles). The choice is stored separately for the main and secondary shortcuts;
+  on a clean install with no provider/model configured, the Smart item is unavailable.
+- `DictationPostProcessingService.process(_:)` receives the already-produced ASR text and
+  resolves the route (`DictationProviderRoute.resolveForPostProcessing`). For
+  `.privateAI`, `PrivateAIIntegrationService.shared.enhanceDictation(...)` is called with:
+  `RuntimeConfiguration` (model, local path, `usesFluid1Boost`,
+  `usesStablePromptPrefixKVCache`, context limit — on this machine 4096 tokens)
+  and `AppContext.dictationStyle`, taken from the current app's Cleanup Style.
+- After the LLM response, the text goes through `ASRService.applyGAAVFormatting` and only then
+  is passed to `TypingService` for insertion.
+- If an external provider is selected (OpenAI, Groq, custom), instead of local Fluid-1
+  it uses `effectiveDictationSystemPrompt`, `DictationPromptRequest(promptText: transcript:)`,
+  and `LLMClient.call(...)` with a temperature of about 0.2. You can assign
+  your own prompt profile and a per-application route.
 
-### Что именно делает текст «умным»
+### What exactly makes the text "smart"
 
-- Встроенный промпт (он лежит в `SettingsStore.defaultDictationPromptBodyText()`)
-  велит читать только поле `transcript` из JSON, сохранить намерение, язык, имена,
-  вежливые слова и намеренные повторы; удалить «um/uh/you know», заикания,
-  случайные дубли и неудачные начала; заменить явно исправленную фразу на её
-  финальную версию; расставить пунктуацию/регистр; понимать произнесённые
-  «new line», «bullet point», «period»; не отвечать на вопросы и не выполнять
-  просьбы, а только редактировать текст. На выходе — только текст без заголовка,
-  объяснений, кавычек и JSON-обёртки.
-- **Cleanup Styles** (`SettingsStore+CleanupModes.swift`) задают уровень и тон:
-  `none` / `prose` (меньше списков) / `balanced` / `structured` (больше списков и
-  абзацев), `formal` / `casual` / `veryCasual`; для Email — приветствие, абзацы и
-  подпись. Есть режимы Work / Personal / Email / Everything else и свои, с
-  привязкой к приложениям и сайтам. `DictationTextStyle.apply` дополнительно
-  детерминированно убирает финальную точку в casual, меняет регистр/пунктуацию
-  в veryCasual и т. п.
-- Локальная модель: в установленном FluidVoice 1.6.15 есть MLX-хелпер
-  `fluid-intelligence-mlx` и артефакты `fluid-1-nvfp4-mlx` / Mini / Pico;
-  публичный README называет Fluid 1.1 Ripple (~600 МБ) и Splash (~750 МБ).
-  На этом Mac в `~/Library/Application Support/FluidIntelligence/Models` лежит
-  ~4.1 ГБ моделей Fluid-1. У локали используются `usesFluid1Boost` (ускорение с
-  небольшим drafter-ом) и prefix-KV-cache. Публичная OSS-сборка
-  `PrivateAIIntegrationService` — заглушка; реальная локальная реализация в
-  приватной сборке, поэтому её внутренние промпты из открытого репозитория не
-  видны. Внешний LLM-путь виден полностью.
-- Smart — это опционально и может менять смысл/галлюцинировать; README сам
-  называет Ripple/Splash «research previews» и просит проверять результат.
-  У тебя сейчас в настройках FluidVoice стоит именно **Basic**
-  (`DictationPromptOff = 1`), а модели Fluid-1 скачаны — чтобы включить Smart,
-  выбери его в меню режима или в AI Enhancement.
+- The built-in prompt (it lives in `SettingsStore.defaultDictationPromptBodyText()`)
+  tells the model to read only the `transcript` field from the JSON and preserve intent, language, names,
+  polite words, and intentional repetitions; remove "um/uh/you know", stutters,
+  accidental duplicates, and false starts; replace an explicitly corrected phrase with its
+  final version; add punctuation/capitalization; understand spoken
+  "new line", "bullet point", "period"; do not answer questions or carry out requests,
+  only edit the text. The output is only text, without a heading,
+  explanations, quotes, or a JSON wrapper.
+- **Cleanup Styles** (`SettingsStore+CleanupModes.swift`) set the level and tone:
+  `none` / `prose` (fewer lists) / `balanced` / `structured` (more lists and
+  paragraphs), `formal` / `casual` / `veryCasual`; for Email — greeting, paragraphs, and
+  signature. There are Work / Personal / Email / Everything else modes and custom ones, with
+  binding to applications and websites. `DictationTextStyle.apply` also deterministically
+  removes a final period in casual, changes case/punctuation
+  in veryCasual, etc.
+- Local model: in the installed FluidVoice 1.6.15 there is the MLX helper
+  `fluid-intelligence-mlx` and the artifacts `fluid-1-nvfp4-mlx` / Mini / Pico;
+  the public README names Fluid 1.1 Ripple (~600 MB) and Splash (~750 MB).
+  On this Mac, `~/Library/Application Support/FluidIntelligence/Models` holds
+  ~4.1 GB of Fluid-1 models. The local model uses `usesFluid1Boost` (acceleration with
+  a small drafter) and prefix-KV-cache. The public OSS build's
+  `PrivateAIIntegrationService` is a stub; the real local implementation is in the
+  private build, so its internal prompts are not visible from the public repository.
+  The external LLM path is fully visible.
+- Smart is optional and can change meaning/hallucinate; the README itself
+  calls Ripple/Splash "research previews" and asks you to check the result.
+  In your FluidVoice settings, **Basic** is currently selected
+  (`DictationPromptOff = 1`), while the Fluid-1 models are downloaded — to enable Smart,
+  choose it in the mode menu or in AI Enhancement.
 
-## Что это значит для DeepVoice
+## What this means for DeepVoice
 
-Наш «IT / веб-разработка» — детерминированный словарь терминов, без LLM. Он быстрый,
-офлайновый и предсказуемый, но не умеет переписывать фразы, убирать оговорки и
-исправлять грамматику. Аналог Smart / Fluid Intelligence потребовал бы отдельной
-локальной LLM (или внешнего API), тумблера включения, промпта, Cleanup Styles и
-заметно больше памяти/времени. В текущую версию DeepVoice это не добавлялось.
+Our **IT / web development** is a deterministic terminology dictionary, without an LLM. It is fast,
+offline, and predictable, but it cannot rewrite phrases, remove disfluencies, or
+fix grammar. A Smart / Fluid Intelligence analog would require a separate
+local LLM (or external API), an enable toggle, a prompt, Cleanup Styles, and
+noticeably more memory/time. This has not been added to the current version of DeepVoice.

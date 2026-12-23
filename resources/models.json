@@ -3,7 +3,7 @@
     {
       "id": "gigaam-v3-e2e-rnnt",
       "name": "GigaAM v3 E2E RNN-T",
-      "summary": "Русский · пунктуация · INT8",
+      "summary": "Russian · punctuation · INT8",
       "directory": "gigaam-v3-e2e-rnnt",
       "size_mb": 218,
       "files": [

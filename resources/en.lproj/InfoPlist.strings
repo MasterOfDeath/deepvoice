@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "DeepVoice records audio only while you hold the dictation key. Audio is processed locally by the GigaAM model and is never sent anywhere.";
+"NSAccessibilityUsageDescription" = "DeepVoice listens for the global dictation shortcut and inserts recognized text into the active app.";

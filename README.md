@@ -1,125 +1,139 @@
 # DeepVoice
 
-Простая локальная голосовая клавиатура для macOS (и базовая версия для Linux) на Rust и **GigaAM v3 E2E RNN-T**. Голос не уходит в сеть: после однократного скачивания модели распознавание идёт на этом компьютере.
+A simple local voice keyboard for macOS (and a basic Linux version) in Rust, powered by **GigaAM v3 E2E RNN-T**. Voice never goes over the network: after a one-time model download, recognition runs on this computer.
 
-Установленный экземпляр для macOS: [/Applications/DeepVoice.app](/Applications/DeepVoice.app).
+Installed macOS instance: [/Applications/DeepVoice.app](/Applications/DeepVoice.app).
 
-## Что умеет
+## What it does
 
-- **Правая Option** (по умолчанию) — глобальная клавиша диктовки. Пока она удерживается, виден небольшой HUD; после отпускания HUD исчезает, а готовый текст вставляется в то приложение, где стоял курсор. Текст вводится прямыми Unicode-событиями в активное приложение и **не использует буфер обмена**; если прямой путь недоступен, включается резервный Cmd+V с восстановлением прежнего буфера.
-- **HUD** — отдельная панель без рамки, кнопок и фокуса: 720×148 pt, не более трёх строк, новый текст прижат к низу. Старые строки полностью уходят вверх за пределы HUD (без полуобрезанной строки), но **вставляется весь** распознанный текст. Пока модель холодная, показывается крутящийся индикатор загрузки.
-- **Два режима ввода**: «Удерживать клавишу» (по умолчанию) и «Двойное нажатие» (два быстрых нажатия начинают запись, одно следующее — заканчивают).
-- **Клавиша на выбор**: правая/левая Option, Control, Command или F9–F20 (на macOS); Ctrl+Alt+Space, Ctrl+Shift+Space или F9–F20 (на Linux).
-- **Модели**: список в `resources/models.json`, сейчас в нём одна модель — GigaAM v3 E2E RNN-T INT8 (~218 МиБ). Если файлов нет, в настройках есть кнопка **«Скачать модель»** с прогрессом и проверкой SHA-256. Модель складывается в скрытую папку **`~/.deepvoice/models/`** (в `$HOME`, а не в Application Support).
-- **Стили речи**: «Обычный» и **«IT / веб-разработка»**. IT-стиль содержит встроенный словарь терминов (`докер → Docker`, `кубернетис → Kubernetes`, `гитхаб → GitHub`, `тайпскрипт → TypeScript` и др.) и **ваш словарь**. Пользовательские правила имеют приоритет.
-- **Словарь**: одна строка — одно правило `как слышится = как писать`; регистр не важен, совпадение по целым словам, длинные фразы обрабатываются раньше.
-- **Микрофоны**: список приоритетов. Первая доступная строка побеждает; строки перетаскиваются мышью, есть кнопки «Выше/Ниже». Первая строка по умолчанию — «Системный микрофон по умолчанию» (следует за выбором ОС), ниже — все остальные входы. Подключённые позже устройства добавляются в конец автоматически.
-- **Автовыгрузка модели**: по умолчанию через **30 минут** без диктовки; в настройках можно выбрать 15 / 30 / 60 минут, «никогда» или **«после каждой диктовки»** — тогда модель выгружается сразу после вставки текста и загружается снова при следующем нажатии клавиши.
-- **Два языка интерфейса**: русский и английский (`auto` следует языку ОС). Языки — это JSON-файлы с ключами; третий язык можно добавить без пересборки.
-- **Значок в строке меню и Dock (macOS)**: левый клик по значку в строке меню сразу открывает настройки, правый клик — меню с пунктом «Завершить». Можно скрыть значок меню и/или показывать DeepVoice в Dock; если скрыты оба, настройки откроются при следующем запуске приложения.
+- **Right Option** (default) — the global dictation key. While it is held, a small HUD is visible; when you release it, the HUD disappears and the finished text is inserted into the application where the cursor was. Text is entered with direct Unicode events into the active application and **does not use the clipboard**; if the direct path is unavailable, it falls back to Cmd+V with restoration of the previous clipboard.
+- **HUD** — a separate panel with no frame, buttons, or focus: 720×148 pt, at most three lines, with new text aligned to the bottom. Old lines move completely up and out of the HUD (no half-clipped line), but the **entire** recognized text is inserted. While the model is cold, a spinning loading indicator is shown.
+- **Two input modes**: "Hold the key" (default) and "Double-press" (two quick presses start recording, the next single press stops it).
+- **Choose your key**: right/left Option, Control, Command, or F9–F20 (on macOS); Ctrl+Alt+Space, Ctrl+Shift+Space, or F9–F20 (on Linux).
+- **Models**: the list is in `resources/models.json`; currently it has one model — GigaAM v3 E2E RNN-T INT8 (~218 MiB). If the files are missing, Settings has a **Download model** button with progress and a SHA-256 check. The model is stored in the hidden **`~/.deepvoice/models/`** folder (under `$HOME`, not Application Support).
+- **Speaking styles**: "Plain" and **"IT / web development"**. The IT style contains a built-in terminology dictionary (`докер → Docker`, `кубернетис → Kubernetes`, `гитхаб → GitHub`, `тайпскрипт → TypeScript`, etc.) and **your dictionary**. User rules take precedence.
+- **Dictionary**: one line per rule, `heard phrase = replacement`; matching is case-insensitive and whole-word, and longer phrases are processed first.
+- **Microphones**: a priority list. The first available row wins; rows can be dragged with the mouse, and there are **Up**/**Down** buttons. The first row defaults to **System default microphone** (follows the OS choice), followed by all other inputs. Devices connected later are automatically added at the end.
+- **Model auto-unload**: by default after **30 minutes** without dictation; in Settings you can choose 15 / 30 / 60 minutes, "never", or **"after every dictation"** — then the model is unloaded immediately after text insertion and loaded again on the next key press.
+- **Two interface languages**: Russian and English (`auto` follows the OS language). Languages are JSON files with keys; a third language can be added without rebuilding.
+- **Menu bar and Dock icon (macOS)**: a left click on the menu bar icon opens Settings immediately, and a right click opens a menu with **Quit DeepVoice**. You can hide the menu bar icon and/or show DeepVoice in the Dock; if both are hidden, Settings opens on the next launch of the app.
 
-## Первый запуск на macOS
+## First launch on macOS
 
-1. **Закройте FluidVoice или смените его горячую клавишу.** Сейчас FluidVoice тоже занимает правую Option; два приложения одновременно не могут быть единственным владельцем этой клавиши. DeepVoice намеренно не меняет чужие настройки.
-2. Откройте [/Applications/DeepVoice.app](/Applications/DeepVoice.app). Приложение живёт в строке меню (без Dock по умолчанию).
-3. В окне настроек:
-   - нажмите «Разрешить…» у **Микрофона** и разрешите доступ;
-   - нажмите «Открыть настройки…» у **Универсального доступа**. В macOS 27.3 это разрешение переименовано в **«Обход защиты системы и приложений»** (Privacy & Security → Безопасность): нажмите **«+»**, выберите `/Applications/DeepVoice.app`, включите переключатель и подтвердите предупреждение. В более старых macOS просто включите DeepVoice в списке «Универсальный доступ»;
-   - если модели ещё нет, нажмите **«Скачать модель»** и дождитесь 100 %;
-   - при желании выберите стиль **IT / веб-разработка**.
-4. Поставьте курсор в любое текстовое поле и удерживайте правую Option, говоря фразу. Отпустите — текст появится в поле.
+1. **Quit FluidVoice or change its hotkey.** FluidVoice also currently uses right Option; both apps cannot be the sole owner of that key at the same time. DeepVoice deliberately does not change other apps' settings.
+2. Open [/Applications/DeepVoice.app](/Applications/DeepVoice.app). The app lives in the menu bar (no Dock by default).
+3. In the Settings window:
+   - click "Allow…" next to **Microphone** and grant access;
+   - click "Open Settings…" next to **Accessibility**. In macOS 27.3 this permission has been renamed to **"Bypass system and app protection"** (Privacy & Security → Security): click **+**, select `/Applications/DeepVoice.app`, enable the switch, and confirm the warning. On older macOS versions, simply enable DeepVoice in the "Accessibility" list;
+   - if the model is not there yet, click **Download model** and wait for 100%;
+   - optionally select the **IT / web development** style.
+4. Put the cursor in any text field and hold right Option while saying a phrase. Release — the text appears in the field.
 
-Права выдаёт только пользователь: приложение показывает системные запросы и открывает нужную панель, но не обходит TCC.
+Only the user grants permissions: the app shows system prompts and opens the right panel, but does not bypass TCC.
 
-## Linux (X11 и Wayland)
+## Linux (X11 and Wayland)
 
-Исходники собираются одной кодовой базой; для Linux используется eframe/egui-интерфейс.
+The source is built from one codebase; Linux uses an eframe/egui interface.
 
-- **X11:** глобальная клавиша через XGrabKey, вставка через `xdotool type` (буфер обмена не трогается). Это проверенный путь в Debian 13 arm64 / Cinnamon X11.
-- **Wayland:** глобальная клавиша через XDG-портал **GlobalShortcuts**, вставка через **RemoteDesktop** (клавиатурные keysym-события). При первом запуске и после смены клавиши рабочий стол показывает системный запрос/диалог выбора сочетания — его нужно подтвердить. Работает в GNOME и KDE Wayland, где эти порталы реализованы. В Debian 13 Cinnamon Wayland портал `xdg-desktop-portal-xapp` не предоставляет эти интерфейсы — там нужен X11-сеанс либо GNOME/KDE Wayland.
-- **Трей:** StatusNotifierItem с иконкой DeepVoice и меню «Открыть DeepVoice…», «Выгрузить модель», «Завершить DeepVoice». KDE Plasma показывает его нативно; в GNOME нужно расширение **AppIndicator** (`gnome-shell-extension-appindicator`; в Ubuntu обычно уже включено). Крестик окна скрывает его в трей; при отсутствии трея закрытие, как раньше, завершает программу. В пакетах расширение указано в `Recommends`.
+- **X11:** global hotkey through XGrabKey, insertion through `xdotool type` (the clipboard is not touched). This is the tested path on Debian 13 arm64 / Cinnamon X11.
+- **Wayland:** global hotkey through the XDG **GlobalShortcuts** portal, insertion through **RemoteDesktop** (keyboard keysym events). On first launch and after changing the key, the desktop shows a system prompt/dialog to choose a shortcut — it must be confirmed. This works in GNOME and KDE Wayland, where these portals are implemented. In Debian 13 Cinnamon Wayland, the `xdg-desktop-portal-xapp` portal does not provide these interfaces — an X11 session or GNOME/KDE Wayland is needed there.
+- **Tray:** StatusNotifierItem with the DeepVoice icon and a menu with "Open DeepVoice…", "Unload from memory", and "Quit DeepVoice". KDE Plasma shows it natively; on GNOME you need the **AppIndicator** extension (`gnome-shell-extension-appindicator`; usually already enabled on Ubuntu). The window close button hides the window to the tray; without a tray, closing quits the app as before. In packages, the extension is listed in `Recommends`.
 
-Зависимости сборки:
+Build dependencies:
 
 ```bash
 sudo apt-get install build-essential pkg-config libasound2-dev libssl-dev \
   libx11-dev libxkbcommon-dev libegl1-mesa-dev libgl1-mesa-dev xdotool
 ```
 
-Установка для пользователя:
+Install for the user:
 
 ```bash
-./scripts/install-linux.sh        # соберёт, положит в ~/.local/bin/deepvoice и создаст .desktop
+./scripts/install-linux.sh        # builds, installs to ~/.local/bin/deepvoice, and creates a .desktop file
 deepvoice
 ```
 
-Готовые системные пакеты для текущей архитектуры (в этой VM — **arm64 / aarch64**):
+Ready-made system packages for the current architecture (in this VM — **arm64 / aarch64**):
 
 ```bash
 sudo apt install ./dist/deepvoice_0.1.0-1_arm64.deb          # Debian / Ubuntu
-sudo dnf install ./dist/deepvoice-0.1.0-1.aarch64.rpm        # Fedora-подобные
+sudo dnf install ./dist/deepvoice-0.1.0-1.aarch64.rpm        # Fedora-like
 ```
 
-Пакет ставит `/usr/bin/deepvoice`, ярлык в меню приложений и иконку в
-`/usr/share/icons/hicolor/1024x1024/apps/`; модель по-прежнему скачивается
-кнопкой при первом запуске. Зависимости (X11, ALSA, OpenGL, `xdotool`) указаны
-в метаданных пакета. Пересобрать оба пакета на Linux-хосте:
+The package installs `/usr/bin/deepvoice`, an application menu shortcut, and an icon in
+`/usr/share/icons/hicolor/1024x1024/apps/`; the model is still downloaded
+with the button on first launch. Dependencies (X11, ALSA, OpenGL, `xdotool`) are listed
+in the package metadata. To rebuild both packages on a Linux host:
 
 ```bash
-sudo apt-get install rpm          # нужен rpmbuild; на Fedora он уже есть
+sudo apt-get install rpm          # needs rpmbuild; already installed on Fedora
 bash scripts/build-linux-packages.sh
 ```
 
-Скрипт собирает пакет под архитектуру хоста, кладёт результаты в `dist/` и пишет
-`dist/SHA256SUMS`. RPM использует Fedora-имена зависимостей; .deb проверен
-установкой в Debian 13 arm64.
+The script builds a package for the host architecture, puts the results in `dist/`, and writes
+`dist/SHA256SUMS`. The RPM uses Fedora dependency names; the .deb was verified by
+installing on Debian 13 arm64.
 
-Первый запуск открывает окно настроек с кнопкой **«Скачать модель»**. На Linux горячая клавиша по умолчанию — **Ctrl+Alt+Space**. Модель, словарь, стили, приоритеты микрофонов и автовыгрузка работают так же, как на macOS.
+On first launch the Settings window opens with a **Download model** button. On Linux the default hotkey is **Ctrl+Alt+Space**. The model, dictionary, styles, microphone priorities, and auto-unload work the same as on macOS.
 
-**ARM и x86:** `scripts/build-linux-packages.sh` собирает пакеты под архитектуру хоста (`arm64/aarch64` на ARM, `amd64/x86_64` на обычном x86_64 Linux) — один и тот же Rust-код. Для двух архитектур нужны две машины/CI-матрицы; кросс-компиляцией скрипт сам не занимается. В репозитории есть [.github/workflows/linux-packages.yml](.github/workflows/linux-packages.yml): GitHub Actions собирает `.deb` и `.rpm` на `ubuntu-24.04` (x86_64) и `ubuntu-24.04-arm` (arm64) и выкладывает их артефактами запуска.
+**ARM and x86:** `scripts/build-linux-packages.sh` builds packages for the host architecture (`arm64/aarch64` on ARM, `amd64/x86_64` on regular x86_64 Linux) — the same Rust code. Two architectures require two machines/CI matrix jobs; the script does not do cross-compilation itself. The repository has [.github/workflows/linux-packages.yml](.github/workflows/linux-packages.yml): GitHub Actions builds `.deb` and `.rpm` on `ubuntu-24.04` (x86_64) and `ubuntu-24.04-arm` (arm64) and uploads them as workflow run artifacts.
 
-Старые данные **GigaVoice** (`~/Library/Application Support/GigaVoice` на macOS, `~/.config/gigavoice` на Linux, `~/.gigavoice/models`) при первом запуске DeepVoice один раз переносятся в новые пути. Переменные окружения теперь называются `DEEPVOICE_*`. На macOS сменился `CFBundleIdentifier` (`com.deepvoice.app`), поэтому система считает DeepVoice новым приложением: **Микрофон** и **«Обход защиты системы и приложений»** нужно выдать заново; старая запись GigaVoice не действует. Модель и настройки при этом не пропадают.
+Old **GigaVoice** data (`~/Library/Application Support/GigaVoice` on macOS, `~/.config/gigavoice` on Linux, `~/.gigavoice/models`) is migrated once to the new paths on the first DeepVoice launch. The environment variables are now named `DEEPVOICE_*`. On macOS, `CFBundleIdentifier` changed (`com.deepvoice.app`), so the system treats DeepVoice as a new app: **Microphone** and **"Bypass system and app protection"** must be granted again; the old GigaVoice entry is no longer valid. The model and settings are not lost.
 
-## Где что лежит
+## Where things are
 
-| Что | macOS | Linux |
+| What | macOS | Linux |
 | --- | --- | --- |
-| Настройки | `~/Library/Application Support/DeepVoice/settings.json` | `~/.config/deepvoice/settings.json` |
-| Модели | `~/.deepvoice/models/<id>/` | `~/.deepvoice/models/<id>/` |
-| Доп. языки | `~/Library/Application Support/DeepVoice/i18n/<код>.json` | `~/.config/deepvoice/i18n/<код>.json` |
-| Словарь | внутри `settings.json`, поле `replacements` | то же |
+| Settings | `~/Library/Application Support/DeepVoice/settings.json` | `~/.config/deepvoice/settings.json` |
+| Models | `~/.deepvoice/models/<id>/` | `~/.deepvoice/models/<id>/` |
+| Additional languages | `~/Library/Application Support/DeepVoice/i18n/<code>.json` | `~/.config/deepvoice/i18n/<code>.json` |
+| Dictionary | inside `settings.json`, field `replacements` | the same |
 
-Модель, словарь и настройки не отправляются никуда. Сетевой запрос делает только явно нажатая кнопка скачивания модели.
+The model, dictionary, and settings are never sent anywhere. Only the explicitly clicked model download button makes a network request.
 
-## Модель, стили и что GigaAM не умеет
+## The model, styles, and what GigaAM cannot do
 
-GigaAM — акустическая модель (Conformer + RNN-T), а не чат-LLM. **Системного промпта у неё нет**: передать «ты веб-разработчик, пиши Docker по-английски» внутрь GigaAM нельзя. Поэтому выбор стиля реализован честно и предсказуемо:
+GigaAM is an acoustic model (Conformer + RNN-T), not a chat LLM. **It has no system prompt**: you cannot pass "you are a web developer, write Docker in English" into GigaAM. That is why style selection is implemented honestly and predictably:
 
-1. GigaAM распознаёт русскую речь (включая латинские буквы/термины, если модель их услышала).
-2. IT-стиль применяет встроенный детерминированный словарь к результату; затем ваш словарь.
-3. «Обычный» ничего не подменяет.
+1. GigaAM recognizes Russian speech (including Latin letters/terms if the model hears them).
+2. The IT style applies a built-in deterministic dictionary to the result, then your dictionary.
+3. "Plain" substitutes nothing.
 
-Это исправляет транслитерации вроде «докер», «кубернетис», «гитхаб», но не совершает чудес: смешанная русско-английская речь и незнакомые термины могут быть услышаны искажённо. Добавляйте свои варианты в словарь. Отдельный локальный LLM для литературной очистки текста в эту версию не входит; его можно добавить позже как необязательный постпроцессор.
+This fixes transliterations such as «докер», «кубернетис», «гитхаб», but does not work miracles: mixed Russian-English speech and unfamiliar terms may be heard incorrectly. Add your own variants to the dictionary. A separate local LLM for literary text cleanup is not part of this version; it could be added later as an optional post-processor.
 
-Встроенная модель: **GigaAM v3 E2E RNN-T INT8** (`istupakov/gigaam-v3-onnx` → pre-quantized сборка `gigastt`), ~218 МиБ исходных файлов; после первого запуска ONNX Runtime создаёт рядом `optimized_cache` (~215 МиБ), поэтому папка модели занимает ~420 МиБ. Файлы и SHA-256 перечислены в `resources/models.json`; движок — `gigastt-core` (Rust, ONNX Runtime). Чтобы добавить совместимую модель, положите её файлы в `~/.deepvoice/models/<id>/` и добавьте запись в `models.json` (или в `~/.deepvoice/models/catalog.json`). Подробная инструкция по своим GigaAM ONNX-моделям и Hugging Face — в [docs/CUSTOM-MODELS.md](docs/CUSTOM-MODELS.md).
+Built-in model: **GigaAM v3 E2E RNN-T INT8** (`istupakov/gigaam-v3-onnx` → pre-quantized `gigastt` build), ~218 MiB of original files; after the first launch, ONNX Runtime creates an `optimized_cache` next to them (~215 MiB), so the model folder takes ~420 MiB. Files and SHA-256 are listed in `resources/models.json`; the engine is `gigastt-core` (Rust, ONNX Runtime). To add a compatible model, put its files in `~/.deepvoice/models/<id>/` and add an entry to `models.json` (or `~/.deepvoice/models/catalog.json`). Detailed instructions for custom GigaAM ONNX models and Hugging Face are in [docs/CUSTOM-MODELS.md](docs/CUSTOM-MODELS.md).
 
-В настройках модели можно **скачать** модель, **удалить** её с диска и
-**выгрузить из памяти** (не удаляя файлы). Соседняя кнопка открывает поиск
-GigaAM ONNX на Hugging Face. Автозапуск при входе в систему — отдельный
-чекбокс в настройках (LaunchAgent на macOS, XDG autostart на Linux).
-Для удаления и автозапуска есть и CLI: `deepvoice delete-model [id]`,
+In the model section of Settings you can **download** the model, **delete** it from disk, and
+**unload it from memory** (without deleting the files). The adjacent button opens a
+GigaAM ONNX search on Hugging Face. Launch at login is a separate
+checkbox in Settings (LaunchAgent on macOS, XDG autostart on Linux).
+There is also a CLI for deletion and autostart: `deepvoice delete-model [id]`,
 `deepvoice autostart on|off`.
 
-Разбор реализации FluidVoice (прямой Unicode-ввод и смарт-постобработка) — в [docs/FLUIDVOICE-NOTES.md](docs/FLUIDVOICE-NOTES.md).
+An analysis of the FluidVoice implementation (direct Unicode input and smart post-processing) is in [docs/FLUIDVOICE-NOTES.md](docs/FLUIDVOICE-NOTES.md).
 
-## Как добавить язык
+## How to add a language
 
-1. Скопируйте `resources/i18n/en.json` в `i18n/xx.json` в папке данных (см. таблицу выше). Замените `_language_name` и значения строк.
-2. Перезапустите DeepVoice. В настройках появится новый язык; отсутствующие ключи автоматически берутся из английского.
+1. Copy `resources/i18n/en.json` to `i18n/xx.json` in the data folder (see the table above). Replace `_language_name` and the string values.
+2. Restart DeepVoice. The new language will appear in Settings; missing keys are automatically taken from English.
 
-Ключи в файлах `ru.json`/`en.json` одинаковы; тест `cargo test` это проверяет. Переводить код для нового языка не нужно.
+The keys in the `ru.json`/`en.json` files are identical; `cargo test` checks this. You do not need to translate code for a new language.
 
-## Сборка из исходников
+## Language policy for contributors
+
+English is the working language of this project: source code, comments, commit
+messages, scripts, documentation, and English UI strings are written in
+English. Russian belongs only in localization resources:
+`resources/i18n/ru.json` and `resources/ru.lproj/InfoPlist.strings`. Quoted
+Russian speech, ASR transcripts, dictionary terms, and test phrases are
+language data, not interface text.
+
+Add user-visible strings through `i18n::t` / `i18n::tf` and add both `en` and
+`ru` entries; do not embed translated prose in Rust or AppKit code. When adding
+a macOS permission description, update `Info.plist` (English) and both
+`InfoPlist.strings` files.
+
+## Building from source
 
 macOS:
 
@@ -128,19 +142,19 @@ cargo test
 DEEPVOICE_SIGN_IDENTITY=auto ./scripts/build-app.sh   # build/DeepVoice.app
 ```
 
-Требуется Rust 1.100+ (Homebrew `brew install rust`), Xcode. Для подписи скрипт берёт Apple Development identity; без неё подписывает ad-hoc (`-`).
+Requires Rust 1.100+ (Homebrew `brew install rust`), Xcode. For signing, the script uses an Apple Development identity; without one it signs ad-hoc (`-`).
 
-Linux: см. раздел выше. Скрипт сборки .app также ищет `libonnxruntime*.dylib`, но текущая ONNX Runtime линкуется статически, поэтому `.app` самодостаточен.
+Linux: see the section above. The .app build script also looks for `libonnxruntime*.dylib`, but the current ONNX Runtime is linked statically, so the `.app` is self-contained.
 
-## Проверка и измерения
+## Verification and measurements
 
-- `cargo test` — 14+ модульных тестов (словарь, стиль, нормализация, раскладка, локализация, формат модели).
-- `scripts/measure-memory.sh <pid|name> <метка>` — RSS + Activity Monitor-like footprint + dirty.
-- `docs/COMPARISON.md` — сравнение с установленным FluidVoice 1.6.15 и методика.
-- `docs/TESTING.md` — журнал проверок, включая путь без разрешений (`DEEPVOICE_TEST_WAV`, `DEEPVOICE_PRELOAD`, `DEEPVOICE_IDLE_TEST_SECS`).
+- `cargo test` — 14+ unit tests (dictionary, style, normalization, layout, localization, model format).
+- `scripts/measure-memory.sh <pid|name> <label>` — RSS + Activity Monitor-like footprint + dirty.
+- `docs/COMPARISON.md` — comparison with installed FluidVoice 1.6.15 and methodology.
+- `docs/TESTING.md` — test log, including the no-permissions path (`DEEPVOICE_TEST_WAV`, `DEEPVOICE_PRELOAD`, `DEEPVOICE_IDLE_TEST_SECS`).
 
-Служебные переменные нужны только для тестов: `DEEPVOICE_DATA_DIR` — отдельная папка настроек, `DEEPVOICE_MODELS_DIR` — отдельная папка моделей, `DEEPVOICE_SHOW_SETTINGS=1` — открыть настройки, `DEEPVOICE_NO_PERMISSION_PROMPTS=1` — не показывать системные запросы, `DEEPVOICE_IDLE_TEST_SECS` — сокращённый таймаут простоя, `DEEPVOICE_PRELOAD=1` — прогреть модель, `DEEPVOICE_TEST_WAV=<wav>` — прогнать WAV через GUI-процесс без микрофона/GlobalHotkey и напечатать `SELFTEST_FINAL`.
+The following variables are only for tests: `DEEPVOICE_DATA_DIR` — a separate settings folder, `DEEPVOICE_MODELS_DIR` — a separate models folder, `DEEPVOICE_SHOW_SETTINGS=1` — open Settings, `DEEPVOICE_NO_PERMISSION_PROMPTS=1` — do not show system prompts, `DEEPVOICE_IDLE_TEST_SECS` — a shortened idle timeout, `DEEPVOICE_PRELOAD=1` — preload the model, `DEEPVOICE_TEST_WAV=<wav>` — run a WAV through the GUI process without a microphone/GlobalHotkey and print `SELFTEST_FINAL`.
 
-## Лицензии
+## Licenses
 
-Код DeepVoice — MIT. GigaAM v3 — MIT (Sber / ai-sage); экспорт и INT8-квантизация — `istupakov/gigaam-v3-onnx` / `gigastt`. ONNX Runtime — MIT.
+DeepVoice code is MIT. GigaAM v3 is MIT (Sber / ai-sage); export and INT8 quantization — `istupakov/gigaam-v3-onnx` / `gigastt`. ONNX Runtime — MIT.

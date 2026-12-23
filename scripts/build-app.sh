@@ -15,6 +15,7 @@ cp resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp resources/models.json "$APP/Contents/Resources/models.json"
 cp resources/styles.json "$APP/Contents/Resources/styles.json"
 cp -R resources/i18n "$APP/Contents/Resources/i18n"
+cp -R resources/en.lproj resources/ru.lproj "$APP/Contents/Resources/"
 
 # ONNX Runtime ships as a dylib via the ort crate. Bundle it (and the clang
 # runtime if present) so the app is self-contained.

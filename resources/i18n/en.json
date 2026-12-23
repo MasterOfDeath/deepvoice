@@ -136,5 +136,9 @@
   "model.delete_busy": "Finish the dictation first.",
   "settings.autostart": "Launch DeepVoice at login",
   "status.autostart_failed": "Could not configure autostart: {detail}",
-  "model.search_button": "Search models on Hugging Face…"
+  "model.search_button": "Search models on Hugging Face…",
+  "error.settings_parse": "Could not read settings ({detail}). Using defaults.",
+  "error.settings_read": "Could not open settings: {detail}",
+  "dict.placeholder": "giga am = GigaAM\ndocker = Docker",
+  "wayland.shortcut_description": "DeepVoice: start or finish dictation"
 }

@@ -136,5 +136,9 @@
   "model.delete_busy": "Сначала завершите диктовку.",
   "settings.autostart": "Запускать DeepVoice при входе в систему",
   "status.autostart_failed": "Не удалось настроить автозапуск: {detail}",
-  "model.search_button": "Искать модели на Hugging Face…"
+  "model.search_button": "Искать модели на Hugging Face…",
+  "error.settings_parse": "Не удалось прочитать настройки ({detail}). Используются значения по умолчанию.",
+  "error.settings_read": "Не удалось открыть настройки: {detail}",
+  "dict.placeholder": "гига ам = GigaAM\nдокер = Docker",
+  "wayland.shortcut_description": "DeepVoice: начать или завершить диктовку"
 }

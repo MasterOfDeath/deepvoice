@@ -111,7 +111,7 @@ async fn shortcut_loop(
         .create_session(Default::default())
         .await
         .map_err(|error| format!("CreateSession: {error}"))?;
-    let shortcut = NewShortcut::new("dictation", "DeepVoice: начать/завершить диктовку")
+    let shortcut = NewShortcut::new("dictation", crate::i18n::t("wayland.shortcut_description"))
         .preferred_trigger(Some(preferred));
     let request = portal
         .bind_shortcuts(&session, &[shortcut], None, Default::default())

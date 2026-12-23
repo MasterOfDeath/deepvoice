@@ -134,6 +134,7 @@ impl LinuxApp {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         cc.egui_ctx.set_visuals(egui::Visuals::dark());
         install_cyrillic_font(&cc.egui_ctx);
+        i18n::set_current(&i18n::resolve_language("auto"));
         let (mut settings, warning) = AppSettings::load();
         let models = ModelCatalog::load();
         let styles = StyleCatalog::load();
@@ -746,7 +747,7 @@ impl eframe::App for LinuxApp {
             && !self.allow_close
         {
             // Like the macOS status item, a Linux tray app keeps running in
-            // the background. "Завершить DeepVoice" is in the tray menu.
+            // the background. "Quit DeepVoice" is in the tray menu.
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
@@ -1133,7 +1134,7 @@ impl LinuxApp {
                         .font(egui::TextStyle::Monospace)
                         .desired_rows(6)
                         .desired_width(f32::INFINITY)
-                        .hint_text("гига ам = GigaAM\nдокер = Docker"),
+                        .hint_text(t("dict.placeholder")),
                 );
                 ui.horizontal(|ui| {
                     if ui.button(t("dict.save")).clicked() {

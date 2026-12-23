@@ -131,10 +131,10 @@ pub enum MicPreference {
 }
 
 impl MicPreference {
-    pub fn display_name(&self) -> &str {
+    pub fn display_name(&self) -> String {
         match self {
-            Self::SystemDefault => "Системный микрофон по умолчанию",
-            Self::Device { name, .. } => name,
+            Self::SystemDefault => crate::i18n::t("mic.system_default"),
+            Self::Device { name, .. } => name.clone(),
         }
     }
 }
@@ -150,18 +150,18 @@ pub enum InputMode {
 }
 
 impl InputMode {
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Hold => "Удерживать клавишу",
-            Self::DoubleTap => "Двойное нажатие",
-        }
+    pub fn title(self) -> String {
+        crate::i18n::t(match self {
+            Self::Hold => "mode.hold",
+            Self::DoubleTap => "mode.double",
+        })
     }
 
-    pub fn hint(self) -> &'static str {
-        match self {
-            Self::Hold => "Нажмите и держите, пока говорите. Отпустите — текст вставится.",
-            Self::DoubleTap => "Два быстрых нажатия начинают запись. Одно нажатие завершает и вставляет текст.",
-        }
+    pub fn hint(self) -> String {
+        crate::i18n::t(match self {
+            Self::Hold => "mode.hold.hint",
+            Self::DoubleTap => "mode.double.hint",
+        })
     }
 }
 
@@ -230,29 +230,8 @@ impl HotkeyId {
         Self::F20,
     ];
 
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::LeftOption => "Левая Option (⌥)",
-            Self::RightOption => "Правая Option (⌥)",
-            Self::LeftControl => "Левая Control (⌃)",
-            Self::RightControl => "Правая Control (⌃)",
-            Self::LeftCommand => "Левая Command (⌘)",
-            Self::RightCommand => "Правая Command (⌘)",
-            Self::F9 => "F9",
-            Self::F10 => "F10",
-            Self::F11 => "F11",
-            Self::F12 => "F12",
-            Self::F13 => "F13",
-            Self::F14 => "F14",
-            Self::F15 => "F15",
-            Self::F16 => "F16",
-            Self::F17 => "F17",
-            Self::F18 => "F18",
-            Self::F19 => "F19",
-            Self::F20 => "F20",
-            Self::CtrlAltSpace => "Ctrl + Alt + Space",
-            Self::CtrlShiftSpace => "Ctrl + Shift + Space",
-        }
+    pub fn title(self) -> String {
+        self.localized_title()
     }
 
     pub fn i18n_key(self) -> &'static str {
@@ -390,16 +369,19 @@ impl AppSettings {
                 Ok(settings) => (settings, None),
                 Err(err) => (
                     Self::default(),
-                    Some(format!(
-                        "Настройки не прочитаны ({}). Используются значения по умолчанию.",
-                        err
+                    Some(crate::i18n::tf(
+                        "error.settings_parse",
+                        &[("detail", &err.to_string())],
                     )),
                 ),
             },
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => (Self::default(), None),
             Err(err) => (
                 Self::default(),
-                Some(format!("Не удалось открыть настройки: {err}")),
+                Some(crate::i18n::tf(
+                    "error.settings_read",
+                    &[("detail", &err.to_string())],
+                )),
             ),
         }
     }
@@ -466,7 +448,7 @@ impl ModelDefinition {
         if self.installed() {
             format!("{} — {}", self.name, self.summary)
         } else {
-            format!("{} — модель не установлена", self.name)
+            format!("{} — {}", self.name, crate::i18n::t("model.not_installed"))
         }
     }
 }
@@ -537,7 +519,7 @@ impl ModelCatalog {
 }
 
 /// Parse the simple, human-friendly dictionary editor format:
-/// `как слышится = как писать`, one rule per line, `#` starts a comment.
+/// One rule per line: `how it sounds = how to write it`; `#` starts a comment.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DictionaryError {
     MissingEquals(usize),

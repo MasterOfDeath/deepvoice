@@ -460,9 +460,9 @@ mod tests {
 
     #[test]
     fn joining_streaming_segments_keeps_punctuation_attached() {
-        assert_eq!(join_text("Привет", "мир"), "Привет мир");
-        assert_eq!(join_text("Привет, мир", "."), "Привет, мир.");
-        assert_eq!(join_text("", "  тест  "), "тест");
-        assert_eq!(join_text("тест", "  "), "тест");
+        assert_eq!(join_text("Hello", "world"), "Hello world");
+        assert_eq!(join_text("Hello, world", "."), "Hello, world.");
+        assert_eq!(join_text("", "  test  "), "test");
+        assert_eq!(join_text("test", "  "), "test");
     }
 }

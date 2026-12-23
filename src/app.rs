@@ -310,6 +310,7 @@ pub fn on_mic_list_reordered(preferences: Vec<MicPreference>) {
 
 impl AppState {
     fn new(mtm: objc2::MainThreadMarker, controller: Retained<Controller>) -> Self {
+        i18n::set_current(&i18n::resolve_language("auto"));
         let (mut settings, startup_warning) = AppSettings::load();
         let models = ModelCatalog::load();
         let styles = StyleCatalog::load();

@@ -1,18 +1,14 @@
-# Свои модели и Hugging Face
+# Custom models and Hugging Face
 
-DeepVoice запускает модели через `gigastt-core` (ONNX Runtime). Поэтому
-подходит не любой ASR-репозиторий с Hugging Face, а **совместимый набор
-GigaAM ONNX** с encoder/decoder(joint)/vocab. Whisper, Parakeet, NeMo и
-другие семейства потребуют отдельного движка и сюда напрямую не подключаются.
+DeepVoice runs models through `gigastt-core` (ONNX Runtime). Therefore, not just any ASR repository on Hugging Face will work: you need a **compatible GigaAM ONNX set** with encoder/decoder(joint)/vocab. Whisper, Parakeet, NeMo, and other families would require a separate engine and are not directly supported here.
 
-## Что уже поддерживается
+## What is already supported
 
-1. В настройках есть кнопка **«Искать модели на Hugging Face…»** — она открывает
-   поиск `gigaam onnx` на huggingface.co (`library=onnx`). Это ссылка на каталог,
-   а не встроенная выдача: автоматически скачивать произвольный репозиторий
-   DeepVoice пока не умеет.
-2. Свою модель можно описать в пользовательском каталоге
-   `~/.deepvoice/models/catalog.json`. Это тот же JSON-формат, что и
+1. Settings has a **Search models on Hugging Face…** button — it opens a
+   search for `gigaam onnx` on huggingface.co (`library=onnx`). This is a link to the catalog,
+   not built-in results: DeepVoice cannot yet automatically download an arbitrary repository.
+2. You can describe your own model in the user catalog
+   `~/.deepvoice/models/catalog.json`. It uses the same JSON format as
    `resources/models.json`:
 
 ```json
@@ -20,8 +16,8 @@ GigaAM ONNX** с encoder/decoder(joint)/vocab. Whisper, Parakeet, NeMo и
   "models": [
     {
       "id": "my-gigaam",
-      "name": "Моя GigaAM",
-      "summary": "русский · ONNX",
+      "name": "My GigaAM",
+      "summary": "Russian · ONNX",
       "directory": "my-gigaam",
       "size_mb": 230,
       "files": [
@@ -37,14 +33,14 @@ GigaAM ONNX** с encoder/decoder(joint)/vocab. Whisper, Parakeet, NeMo и
 }
 ```
 
-   Файлы скачиваются кнопкой **«Скачать модель»** в папку
-   `~/.deepvoice/models/<directory>/` с проверкой размера и SHA-256.
-   `catalog.json` полностью заменяет встроенный каталог: если он создан,
-   встроенную модель нужно оставить в нём отдельной записью. Удобнее взять
-   копию `resources/models.json` и добавить свою запись.
+   The files are downloaded with the **Download model** button to the folder
+   `~/.deepvoice/models/<directory>/`, with size and SHA-256 verification.
+   `catalog.json` completely replaces the built-in catalog: if you create it,
+   you must leave the built-in model in it as a separate entry. It is easier to take a
+   copy of `resources/models.json` and add your own entry.
 
-3. Если имена файлов не совпадают со стандартными, рядом кладётся
-   `manifest.toml` (поддерживается `gigastt-core` 2.22):
+3. If the file names do not match the standard ones, a `manifest.toml` is placed alongside
+   (supported by `gigastt-core` 2.22):
 
 ```toml
 architecture = "e2e_rnnt"
@@ -57,34 +53,34 @@ joint = "v3_e2e_rnnt_joint.onnx"
 vocab = "v3_e2e_rnnt_vocab.txt"
 ```
 
-   Поддерживаемые `architecture`: `rnnt`, `e2e_rnnt`, `ml_ctc`, `ml_ctc_large`.
-   Для CTC нужны только encoder и vocab; для RNN-T — encoder, decoder, joint,
-   vocab. Приоритет — INT8-encoder; FP32-only набор движок не загрузит.
+   Supported `architecture` values: `rnnt`, `e2e_rnnt`, `ml_ctc`, `ml_ctc_large`.
+   CTC needs only encoder and vocab; RNN-T needs encoder, decoder, joint,
+   vocab. The INT8 encoder is preferred; the engine will not load an FP32-only set.
 
-## Пример: GigaAM v3 из Hugging Face
+## Example: GigaAM v3 from Hugging Face
 
-На Hugging Face есть, например,
+On Hugging Face there is, for example,
 [`istupakov/gigaam-v3-onnx`](https://huggingface.co/istupakov/gigaam-v3-onnx).
-В нём лежат несколько архитектур; для варианта E2E RNN-T нужны:
+It contains several architectures; for the E2E RNN-T variant you need:
 
 - `v3_e2e_rnnt_encoder.int8.onnx`
 - `v3_e2e_rnnt_decoder.onnx`
 - `v3_e2e_rnnt_joint.onnx`
 - `v3_e2e_rnnt_vocab.txt`
 
-Имена файлов в HF отличаются точкой (`encoder.int8.onnx`), поэтому добавьте
-`manifest.toml` из примера выше и пропишите эти имена в `[files]`. SHA-256
-можно взять из HF API (`lfs.oid` в
-`https://huggingface.co/api/models/<repo>/tree/main?recursive=true`) или
-посчитать `shasum -a 256` после скачивания. Точная совместимость конкретного
-HF-экспорта с `gigastt-core` не гарантирована: после установки проверьте
-распознавание тестовым WAV.
+The filenames in HF differ by a dot (`encoder.int8.onnx`), so add the
+`manifest.toml` from the example above and list these names in `[files]`. You can take SHA-256
+from the HF API (`lfs.oid` at
+`https://huggingface.co/api/models/<repo>/tree/main?recursive=true`) or
+compute it with `shasum -a 256` after downloading. Exact compatibility of a particular
+HF export with `gigastt-core` is not guaranteed: after installation, test
+recognition with a test WAV.
 
-## Что нужно для полноценного встроенного импорта
+## What is needed for full built-in import
 
-Автоматический сценарий «ввёл `owner/repo` → приложение нашло manifest,
-проверило совместимость, скачало и добавило в каталог» можно добавить
-отдельно. Для этого нужны: запросы к HF API, разбор имён/вариантов файлов,
-проверка SHA-256, запись в `catalog.json` и скачивание в фоне. Это отдельная
-задача с сетевыми запросами и обработкой больших файлов; базовый ручной путь
-выше уже работает без изменений движка.
+The automatic flow "entered `owner/repo` → the app found a manifest,
+checked compatibility, downloaded it, and added it to the catalog" can be added
+separately. It would need: requests to the HF API, parsing of filenames/variants,
+SHA-256 verification, writing to `catalog.json`, and background downloading. This is a separate
+task involving network requests and handling large files; the basic manual path
+above already works without engine changes.
