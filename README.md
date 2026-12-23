@@ -76,7 +76,7 @@ bash scripts/build-linux-packages.sh
 
 Первый запуск открывает окно настроек с кнопкой **«Скачать модель»**. На Linux горячая клавиша по умолчанию — **Ctrl+Alt+Space**. Модель, словарь, стили, приоритеты микрофонов и автовыгрузка работают так же, как на macOS.
 
-**ARM и x86:** `scripts/build-linux-packages.sh` собирает пакеты под архитектуру хоста (`arm64/aarch64` на ARM, `amd64/x86_64` на обычном x86_64 Linux) — один и тот же Rust-код. Для двух архитектур нужны две машины/CI-матрицы; кросс-компиляцией скрипт сам не занимается.
+**ARM и x86:** `scripts/build-linux-packages.sh` собирает пакеты под архитектуру хоста (`arm64/aarch64` на ARM, `amd64/x86_64` на обычном x86_64 Linux) — один и тот же Rust-код. Для двух архитектур нужны две машины/CI-матрицы; кросс-компиляцией скрипт сам не занимается. В репозитории есть [.github/workflows/linux-packages.yml](.github/workflows/linux-packages.yml): GitHub Actions собирает `.deb` и `.rpm` на `ubuntu-24.04` (x86_64) и `ubuntu-24.04-arm` (arm64) и выкладывает их артефактами запуска.
 
 Старые данные **GigaVoice** (`~/Library/Application Support/GigaVoice` на macOS, `~/.config/gigavoice` на Linux, `~/.gigavoice/models`) при первом запуске DeepVoice один раз переносятся в новые пути. Переменные окружения теперь называются `DEEPVOICE_*`. На macOS сменился `CFBundleIdentifier` (`com.deepvoice.app`), поэтому система считает DeepVoice новым приложением: **Микрофон** и **«Обход защиты системы и приложений»** нужно выдать заново; старая запись GigaVoice не действует. Модель и настройки при этом не пропадают.
 
