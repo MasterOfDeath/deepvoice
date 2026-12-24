@@ -1,0 +1,8 @@
+architecture = "e2e_rnnt"
+
+[files]
+encoder = "v4_rnnt_encoder.int8.onnx"
+encoder_int8 = "v4_rnnt_encoder.int8.onnx"
+decoder = "v4_rnnt_e2e_decoder.int8.onnx"
+joint = "v4_rnnt_e2e_joint.int8.onnx"
+vocab = "v4_rnnt_e2e_vocab.txt"

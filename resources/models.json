@@ -32,6 +32,45 @@
           "url": "https://github.com/ekhodzitsky/gigastt/releases/download/models-v3-2026-06-22/v3_e2e_rnnt_vocab.txt"
         }
       ]
+    },
+    {
+      "id": "gigaam-v4-e2e-rnnt",
+      "name": "GigaAM v4 E2E RNN-T INT8",
+      "summary": "Russian + English · punctuation · INT8",
+      "directory": "gigaam-v4-e2e-rnnt",
+      "size_mb": 241,
+      "files": [
+        {
+          "name": "v4_rnnt_encoder.int8.onnx",
+          "size_bytes": 249687548,
+          "sha256": "2709bd3955d33d3f966e2ede092f957bf629010f48fbc120e3773343d8c7f922",
+          "url": "https://huggingface.co/istupakov/gigaam-v4-onnx/resolve/main/v4_rnnt_encoder.int8.onnx"
+        },
+        {
+          "name": "v4_rnnt_e2e_decoder.int8.onnx",
+          "size_bytes": 2156695,
+          "sha256": "8a2c5bda3f593e74edca88a63fc1fc29925a78f37ca31ec4a1183ba6449d6612",
+          "url": "https://huggingface.co/istupakov/gigaam-v4-onnx/resolve/main/v4_rnnt_e2e_decoder.int8.onnx"
+        },
+        {
+          "name": "v4_rnnt_e2e_joint.int8.onnx",
+          "size_bytes": 704031,
+          "sha256": "b8a9206d22d64530a1ec8171f5a346da40da12f7af5d3a02d49c6fd0e4b19d03",
+          "url": "https://huggingface.co/istupakov/gigaam-v4-onnx/resolve/main/v4_rnnt_e2e_joint.int8.onnx"
+        },
+        {
+          "name": "v4_rnnt_e2e_vocab.txt",
+          "size_bytes": 9982,
+          "sha256": "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923",
+          "url": "https://huggingface.co/istupakov/gigaam-v4-onnx/resolve/main/v4_rnnt_e2e_vocab.txt"
+        },
+        {
+          "name": "manifest.toml",
+          "size_bytes": 228,
+          "sha256": "f5a401aeaf01e03c4676418f07c42479326f0733cc488e2aef7cecd9a116172b",
+          "url": "https://raw.githubusercontent.com/MasterOfDeath/deepvoice/main/resources/manifests/gigaam-v4-e2e-rnnt.toml"
+        }
+      ]
     }
   ]
 }

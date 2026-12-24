@@ -120,3 +120,28 @@ transcript. The default is **Qwen3 4B Instruct 2507 (Q4_K_M)**. See
 prompt files and measured results. Use the **Search GGUF models on Hugging
 Face…** button as a starting point; the app does not yet auto-import an
 arbitrary HF repository.
+
+## GigaAM v4 from Hugging Face (built-in optional entry)
+
+`resources/models.json` also contains `gigaam-v4-e2e-rnnt` — **GigaAM v4 E2E RNN-T
+INT8** from [`istupakov/gigaam-v4-onnx`](https://huggingface.co/istupakov/gigaam-v4-onnx),
+about 241 MiB (5 files, including a manifest). Select it in Settings; the default
+remains GigaAM v3. Because `gigastt-core` 2.22 only hard-codes v3 file names, the
+catalog downloads `resources/manifests/gigaam-v4-e2e-rnnt.toml` from this
+repository and places it next to the HF files. Its important fields:
+
+```toml
+architecture = "e2e_rnnt"
+[files]
+encoder = "v4_rnnt_encoder.int8.onnx"
+encoder_int8 = "v4_rnnt_encoder.int8.onnx"
+decoder = "v4_rnnt_e2e_decoder.int8.onnx"
+joint = "v4_rnnt_e2e_joint.int8.onnx"
+vocab = "v4_rnnt_e2e_vocab.txt"
+```
+
+The plain `gigastt` v3 model is not affected. The v4 ONNX export can also be
+loaded directly by the Python `onnx-asr` package
+(`load_model("gigaam-v4-e2e-rnnt", quantization="int8")`); see
+`docs/TESTING.md` for the head-to-head check and the one phrase where our
+streaming engine was less accurate than `onnx-asr`.

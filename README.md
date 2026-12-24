@@ -1,6 +1,6 @@
 # DeepVoice
 
-A simple local voice keyboard for macOS (and a basic Linux version) in Rust, powered by **GigaAM v3 E2E RNN-T**. Voice never goes over the network: after a one-time model download, recognition runs on this computer.
+A simple local voice keyboard for macOS (and a basic Linux version) in Rust, powered by **GigaAM v3/v4 E2E RNN-T**. Voice never goes over the network: after a one-time model download, recognition runs on this computer.
 
 Installed macOS instance: [/Applications/DeepVoice.app](/Applications/DeepVoice.app).
 
@@ -10,7 +10,7 @@ Installed macOS instance: [/Applications/DeepVoice.app](/Applications/DeepVoice.
 - **HUD** — a separate panel with no frame, buttons, or focus: 720×148 pt, at most three lines, with new text aligned to the bottom. Old lines move completely up and out of the HUD (no half-clipped line), but the **entire** recognized text is inserted. While the model is cold, a spinning loading indicator is shown.
 - **Two input modes**: "Hold the key" (default) and "Double-press" (two quick presses start recording, the next single press stops it).
 - **Choose your key**: right/left Option, Control, Command, or F9–F20 (on macOS); Ctrl+Alt+Space, Ctrl+Shift+Space, or F9–F20 (on Linux).
-- **Models**: the list is in `resources/models.json`; currently it has one model — GigaAM v3 E2E RNN-T INT8 (~218 MiB). If the files are missing, Settings has a **Download model** button with progress and a SHA-256 check. The model is stored in the hidden **`~/.deepvoice/models/`** folder (under `$HOME`, not Application Support).
+- **Models**: the list is in `resources/models.json`; currently it lists GigaAM v3 E2E RNN-T INT8 (~218 MiB, default) and GigaAM v4 E2E RNN-T INT8 (~241 MiB, Russian + English). If the files are missing, Settings has a **Download model** button with progress and a SHA-256 check. The model is stored in the hidden **`~/.deepvoice/models/`** folder (under `$HOME`, not Application Support).
 - **Speaking styles**: "Plain" and **"IT / web development"**. The IT style contains a built-in terminology dictionary (`докер → Docker`, `кубернетис → Kubernetes`, `гитхаб → GitHub`, `тайпскрипт → TypeScript`, etc.) and **your dictionary**. User rules take precedence.
 - **Dictionary**: one line per rule, `heard phrase = replacement`; matching is case-insensitive and whole-word, and longer phrases are processed first.
 - **Microphones**: a priority list. The first available row wins; rows can be dragged with the mouse, and there are **Up**/**Down** buttons. The first row defaults to **System default microphone** (follows the OS choice), followed by all other inputs. Devices connected later are automatically added at the end.
@@ -103,7 +103,7 @@ GigaAM is an acoustic model (Conformer + RNN-T), not a chat LLM. **It has no sys
 
 This fixes transliterations such as «докер», «кубернетис», «гитхаб», but does not work miracles: mixed Russian-English speech and unfamiliar terms may be heard incorrectly. Add your own variants to the dictionary. A separate local LLM for literary text cleanup is not part of this version; it could be added later as an optional post-processor.
 
-Built-in model: **GigaAM v3 E2E RNN-T INT8** (`istupakov/gigaam-v3-onnx` → pre-quantized `gigastt` build), ~218 MiB of original files; after the first launch, ONNX Runtime creates an `optimized_cache` next to them (~215 MiB), so the model folder takes ~420 MiB. Files and SHA-256 are listed in `resources/models.json`; the engine is `gigastt-core` (Rust, ONNX Runtime). To add a compatible model, put its files in `~/.deepvoice/models/<id>/` and add an entry to `models.json` (or `~/.deepvoice/models/catalog.json`). Detailed instructions for custom GigaAM ONNX models and Hugging Face are in [docs/CUSTOM-MODELS.md](docs/CUSTOM-MODELS.md).
+Built-in model: **GigaAM v3 E2E RNN-T INT8** (`istupakov/gigaam-v3-onnx` → pre-quantized `gigastt` build), ~218 MiB of original files; after the first launch, ONNX Runtime creates an `optimized_cache` next to them (~215 MiB), so the model folder takes ~420 MiB. Files and SHA-256 are listed in `resources/models.json`; the engine is `gigastt-core` (Rust, ONNX Runtime). The optional **GigaAM v4 E2E RNN-T INT8** from `istupakov/gigaam-v4-onnx` uses the same engine via `manifest.toml` and is tested separately (see `docs/TESTING.md`); v3 remains the default. To add a compatible model, put its files in `~/.deepvoice/models/<id>/` and add an entry to `models.json` (or `~/.deepvoice/models/catalog.json`). Detailed instructions for custom GigaAM ONNX models and Hugging Face are in [docs/CUSTOM-MODELS.md](docs/CUSTOM-MODELS.md).
 
 In the model section of Settings you can **download** the model, **delete** it from disk, and
 **unload it from memory** (without deleting the files). The adjacent button opens a
@@ -183,4 +183,4 @@ The following variables are only for tests: `DEEPVOICE_DATA_DIR` — a separate 
 
 ## Licenses
 
-DeepVoice code is MIT. GigaAM v3 is MIT (Sber / ai-sage); export and INT8 quantization — `istupakov/gigaam-v3-onnx` / `gigastt`. ONNX Runtime — MIT.
+DeepVoice code is MIT. GigaAM v3/v4 are MIT (Sber / ai-sage); exports and INT8 quantization — `istupakov/gigaam-v3-onnx`, `istupakov/gigaam-v4-onnx` / `gigastt`. ONNX Runtime — MIT.
