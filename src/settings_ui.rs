@@ -14,9 +14,10 @@ use objc2::runtime::AnyObject;
 use objc2::{MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSApplication, NSBackingStoreType, NSBezelStyle, NSBorderType, NSBox, NSBoxType, NSButton,
-    NSColor, NSControlSize, NSFont, NSFontWeight, NSFontWeightRegular, NSFontWeightSemibold,
-    NSLineBreakMode, NSPopUpButton, NSScrollView, NSTextAlignment, NSTextField, NSTextView, NSView,
-    NSWindow, NSWindowOrderingMode, NSWindowStyleMask,
+    NSCellImagePosition, NSColor, NSControlSize, NSFont, NSFontWeight, NSFontWeightRegular,
+    NSFontWeightSemibold, NSImage, NSImageView, NSLineBreakMode, NSPopUpButton, NSScrollView,
+    NSTextAlignment, NSTextField, NSTextView, NSView, NSWindow, NSWindowOrderingMode,
+    NSWindowStyleMask,
 };
 use objc2_foundation::{
     NSObjectProtocol, NSPoint, NSRect, NSSize, NSString,
@@ -25,7 +26,8 @@ use objc2_foundation::{
 const SIDEBAR_W: f64 = 200.0;
 const MAIN_W: f64 = 780.0;
 const WIN_W: f64 = SIDEBAR_W + MAIN_W;
-const WIN_H: f64 = 820.0;
+const WIN_H: f64 = 900.0;
+const TOP_H: f64 = 128.0;
 const FOOTER_H: f64 = 52.0;
 const X: f64 = 30.0;
 const RIGHT: f64 = MAIN_W - 30.0;
@@ -194,11 +196,23 @@ fn accent_color() -> Retained<NSColor> {
 }
 
 fn sidebar_color() -> Retained<NSColor> {
-    NSColor::colorWithSRGBRed_green_blue_alpha(0.95, 0.94, 0.995, 1.0)
+    NSColor::colorWithSRGBRed_green_blue_alpha(0.943, 0.936, 0.997, 1.0)
 }
 
 fn canvas_color() -> Retained<NSColor> {
-    NSColor::colorWithSRGBRed_green_blue_alpha(0.975, 0.972, 0.995, 1.0)
+    NSColor::colorWithSRGBRed_green_blue_alpha(0.960, 0.955, 0.990, 1.0)
+}
+
+fn soft_accent_color() -> Retained<NSColor> {
+    NSColor::colorWithSRGBRed_green_blue_alpha(0.900, 0.870, 0.995, 1.0)
+}
+
+fn accent_ink_color() -> Retained<NSColor> {
+    NSColor::colorWithSRGBRed_green_blue_alpha(0.30, 0.20, 0.66, 1.0)
+}
+
+fn border_color() -> Retained<NSColor> {
+    NSColor::colorWithSRGBRed_green_blue_alpha(0.895, 0.880, 0.960, 1.0)
 }
 
 fn make_box(mtm: objc2::MainThreadMarker, frame: NSRect, radius: f64) -> Retained<NSBox> {
@@ -213,18 +227,51 @@ fn make_box(mtm: objc2::MainThreadMarker, frame: NSRect, radius: f64) -> Retaine
 }
 
 fn make_card(mtm: objc2::MainThreadMarker, top: f64, bottom: f64) -> Retained<NSBox> {
-    make_box(
+    let card = make_box(
         mtm,
         NSRect::new(
             NSPoint::new(X - 14.0, top - 8.0),
             NSSize::new(WIDTH + 28.0, (bottom - top) + 12.0),
         ),
         16.0,
-    )
+    );
+    card.setBorderType(NSBorderType::LineBorder);
+    card.setBorderWidth(1.0);
+    card.setBorderColor(&border_color());
+    card
 }
 
 fn add(parent: &NSView, child: &NSView) {
     parent.addSubview(child);
+}
+
+fn add_symbol(button: &NSButton, name: &str, size: f64) {
+    if let Some(image) = NSImage::imageWithSystemSymbolName_accessibilityDescription(
+        &NSString::from_str(name),
+        None,
+    ) {
+        image.setSize(NSSize::new(size, size));
+        button.setImage(Some(&image));
+        button.setImagePosition(NSCellImagePosition::ImageLeading);
+    }
+}
+
+fn make_symbol_view(
+    mtm: objc2::MainThreadMarker,
+    name: &str,
+    x: f64,
+    y: f64,
+    size: f64,
+) -> Option<Retained<NSImageView>> {
+    let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(
+        &NSString::from_str(name),
+        None,
+    )?;
+    image.setSize(NSSize::new(size, size));
+    let view = NSImageView::imageViewWithImage(&image, mtm);
+    view.setFrame(NSRect::new(NSPoint::new(x, y), NSSize::new(size, size)));
+    view.setContentTintColor(Some(&accent_color()));
+    Some(view)
 }
 
 pub struct SettingsWindow {
@@ -272,6 +319,7 @@ pub struct SettingsWindow {
     ax_perm_button: Retained<NSButton>,
     perm_summary: Retained<NSTextField>,
     tab_buttons: Vec<Retained<NSButton>>,
+    tab_highlight: Retained<NSBox>,
     tab_anchors: [f64; 3],
     nav_anchors: [f64; 4],
 }
@@ -294,33 +342,61 @@ impl SettingsWindow {
         let root = DocumentView::new(mtm, NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(WIN_W, WIN_H)));
         let doc = DocumentView::new(mtm, NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(MAIN_W, 1400.0)));
         let mut y = 18.0;
+        let main_x = SIDEBAR_W + X;
 
-        // Header
-        let title = make_label(mtm, APP_NAME, X, y, 600.0, 38.0, 28.0, true, false, false);
-        add(&doc, &title);
-        y += 36.0;
-        let tagline = make_label(mtm, &t("app.tagline"), X, y, WIDTH, 20.0, 13.0, false, true, false);
-        add(&doc, &tagline);
-        y += 28.0;
+        // Fixed header + tab bar (stays above the scrolling cards).
+        if let Some(mark) = make_symbol_view(mtm, "waveform", main_x, 20.0, 26.0) {
+            add(&root, &mark);
+        }
+        let title = make_label(mtm, APP_NAME, main_x + 30.0, 16.0, 600.0, 38.0, 28.0, true, false, false);
+        add(&root, &title);
+        let tagline = make_label(mtm, &t("app.tagline"), main_x, 51.0, WIDTH, 20.0, 13.0, false, true, false);
+        add(&root, &tagline);
 
-        let tab_general = make_button(mtm, controller, &t("tab.general"), X, y, 140.0, 30.0, sel!(tabGeneral:));
-        let tab_voice = make_button(mtm, controller, &t("tab.voice"), X + 148.0, y, 120.0, 30.0, sel!(tabVoice:));
-        let tab_interface = make_button(mtm, controller, &t("tab.interface"), X + 276.0, y, 145.0, 30.0, sel!(tabInterface:));
-        add(&doc, &tab_general);
-        add(&doc, &tab_voice);
-        add(&doc, &tab_interface);
+        let tab_general = make_button(mtm, controller, &t("tab.general"), main_x, 82.0, 140.0, 30.0, sel!(tabGeneral:));
+        let tab_voice = make_button(mtm, controller, &t("tab.voice"), main_x + 148.0, 82.0, 120.0, 30.0, sel!(tabVoice:));
+        let tab_interface = make_button(mtm, controller, &t("tab.interface"), main_x + 276.0, 82.0, 145.0, 30.0, sel!(tabInterface:));
+        add(&root, &tab_general);
+        add(&root, &tab_voice);
+        add(&root, &tab_interface);
         let tab_buttons = vec![tab_general, tab_voice, tab_interface];
-        y += 42.0;
+        for button in &tab_buttons {
+            button.setBordered(false);
+        }
+        let tab_highlight = make_box(mtm, tab_buttons[0].frame(), 10.0);
+        tab_highlight.setFillColor(&soft_accent_color());
+        root.addSubview_positioned_relativeTo(
+            &tab_highlight,
+            NSWindowOrderingMode::Below,
+            Some(&tab_buttons[0]),
+        );
+        let tab_backdrop = make_box(
+            mtm,
+            NSRect::new(NSPoint::new(main_x, 82.0), NSSize::new(421.0, 30.0)),
+            10.0,
+        );
+        tab_backdrop.setFillColor(&NSColor::colorWithSRGBRed_green_blue_alpha(0.945, 0.94, 0.97, 1.0));
+        root.addSubview_positioned_relativeTo(
+            &tab_backdrop,
+            NSWindowOrderingMode::Below,
+            Some(&tab_highlight),
+        );
         let general_anchor = y;
 
-        let heading = |text: &str, y: &mut f64| -> Retained<NSTextField> {
-            let label = make_label(mtm, text, X, *y, WIDTH, 24.0, 16.0, true, false, false);
-            *y += 29.0;
+        let mut section_icons: Vec<Retained<NSImageView>> = Vec::new();
+        let mut heading = |symbol: &str, text: &str, y: &mut f64| -> Retained<NSTextField> {
+            let line_y = *y;
+            if let Some(icon) = make_symbol_view(mtm, symbol, X, line_y + 3.0, 20.0) {
+                add(&doc, &icon);
+                section_icons.push(icon);
+            }
+            let label = make_label(mtm, text, X + 30.0, line_y, WIDTH - 30.0, 28.0, 19.0, true, false, false);
+            *y += 35.0;
             label
         };
 
         // Permissions
-        let h = heading(&t("section.permissions"), &mut y);
+        let h = heading("lock.shield", &t("section.permissions"), &mut y);
         add(&doc, &h);
         let mic_name = make_label(mtm, &t("perm.microphone"), X, y, 180.0, 20.0, 13.5, true, false, false);
         let mic_perm_label = make_label(mtm, "", 218.0, y, 330.0, 20.0, 12.5, false, true, false);
@@ -347,10 +423,11 @@ impl SettingsWindow {
         y += 39.0;
         let permissions_card = make_card(mtm, general_anchor, y);
         doc.addSubview_positioned_relativeTo(&permissions_card, NSWindowOrderingMode::Below, Some(&h));
+        y += 16.0;
         let voice_anchor = y;
 
         // Model & style
-        let h = heading(&t("section.model"), &mut y);
+        let h = heading("waveform", &t("section.model"), &mut y);
         add(&doc, &h);
         let model_label = make_label(mtm, &t("model.label"), X, y, 180.0, 20.0, 13.0, false, false, false);
         add(&doc, &model_label);
@@ -429,10 +506,11 @@ impl SettingsWindow {
         y += 42.0;
         let model_card = make_card(mtm, voice_anchor, y);
         doc.addSubview_positioned_relativeTo(&model_card, NSWindowOrderingMode::Below, Some(&h));
+        y += 16.0;
         let smart_anchor = y;
 
         // Smart post-processing (optional local LLM)
-        let h = heading(&t("section.smart"), &mut y);
+        let h = heading("sparkles", &t("section.smart"), &mut y);
         add(&doc, &h);
         let smart_enabled_checkbox = make_checkbox(
             mtm, controller, &t("smart.enable"), settings.smart_enabled,
@@ -478,10 +556,11 @@ impl SettingsWindow {
         y += 34.0;
         let smart_card = make_card(mtm, smart_anchor, y);
         doc.addSubview_positioned_relativeTo(&smart_card, NSWindowOrderingMode::Below, Some(&h));
+        y += 16.0;
         let input_anchor = y;
 
         // Input
-        let h = heading(&t("section.input"), &mut y);
+        let h = heading("keyboard", &t("section.input"), &mut y);
         add(&doc, &h);
         let hotkey_label = make_label(mtm, &t("input.hotkey"), X, y, 180.0, 20.0, 13.0, false, false, false);
         add(&doc, &hotkey_label);
@@ -506,10 +585,11 @@ impl SettingsWindow {
         y += 30.0;
         let input_card = make_card(mtm, input_anchor, y);
         doc.addSubview_positioned_relativeTo(&input_card, NSWindowOrderingMode::Below, Some(&h));
+        y += 16.0;
         let mic_anchor = y;
 
         // Microphones
-        let h = heading(&t("section.microphone"), &mut y);
+        let h = heading("mic", &t("section.microphone"), &mut y);
         add(&doc, &h);
         let mic_hint = make_label(mtm, &t("mic.hint"), X, y, WIDTH, 36.0, 11.5, false, true, true);
         add(&doc, &mic_hint);
@@ -537,10 +617,11 @@ impl SettingsWindow {
         y += 34.0;
         let mic_card = make_card(mtm, mic_anchor, y);
         doc.addSubview_positioned_relativeTo(&mic_card, NSWindowOrderingMode::Below, Some(&h));
+        y += 16.0;
         let dict_anchor = y;
 
         // Dictionary
-        let h = heading(&t("section.dictionary"), &mut y);
+        let h = heading("book.closed", &t("section.dictionary"), &mut y);
         add(&doc, &h);
         let dict_hint = make_label(mtm, &t("dict.hint"), X, y, WIDTH, 36.0, 11.5, false, true, true);
         add(&doc, &dict_hint);
@@ -585,10 +666,11 @@ impl SettingsWindow {
         y += 35.0;
         let dictionary_card = make_card(mtm, dict_anchor, y);
         doc.addSubview_positioned_relativeTo(&dictionary_card, NSWindowOrderingMode::Below, Some(&h));
+        y += 16.0;
         let interface_anchor = y;
 
         // Language
-        let h = heading(&t("section.language"), &mut y);
+        let h = heading("paintbrush", &t("section.language"), &mut y);
         add(&doc, &h);
         let lang_label = make_label(mtm, &t("language.label"), X, y, 180.0, 20.0, 13.0, false, false, false);
         add(&doc, &lang_label);
@@ -627,7 +709,11 @@ impl SettingsWindow {
         y += 40.0;
         let interface_card = make_card(mtm, interface_anchor, y);
         doc.addSubview_positioned_relativeTo(&interface_card, NSWindowOrderingMode::Below, Some(&h));
+        y += 16.0;
         let about_anchor = y;
+        for icon in &section_icons {
+            doc.addSubview_positioned_relativeTo(icon, NSWindowOrderingMode::Above, None);
+        }
 
         // Footer
         let version = make_label(mtm, &tf("version.line", &[("version", env!("CARGO_PKG_VERSION"))]), X, y, WIDTH, 18.0, 11.0, false, true, false);
@@ -641,7 +727,10 @@ impl SettingsWindow {
 
         let scroll = NSScrollView::initWithFrame(
             NSScrollView::alloc(mtm),
-            NSRect::new(NSPoint::new(SIDEBAR_W, 0.0), NSSize::new(MAIN_W, WIN_H - FOOTER_H)),
+            NSRect::new(
+                NSPoint::new(SIDEBAR_W, TOP_H),
+                NSSize::new(MAIN_W, WIN_H - TOP_H - FOOTER_H),
+            ),
         );
         scroll.setHasVerticalScroller(true);
         scroll.setAutohidesScrollers(true);
@@ -672,11 +761,14 @@ impl SettingsWindow {
             NSRect::new(NSPoint::new(14.0, 82.0), NSSize::new(SIDEBAR_W - 28.0, 34.0)),
             10.0,
         );
-        selected.setFillColor(&accent_color());
+        selected.setFillColor(&soft_accent_color());
         add(&root, &selected);
 
         let narrow = SIDEBAR_W - 40.0;
-        let side_title = make_label(mtm, APP_NAME, 24.0, 26.0, narrow, 30.0, 24.0, true, false, false);
+        if let Some(side_mark) = make_symbol_view(mtm, "waveform", 22.0, 30.0, 22.0) {
+            add(&root, &side_mark);
+        }
+        let side_title = make_label(mtm, APP_NAME, 50.0, 26.0, narrow - 26.0, 30.0, 22.0, true, false, false);
         add(&root, &side_title);
 
         let nav_y = 88.0;
@@ -685,11 +777,15 @@ impl SettingsWindow {
         let nav_microphone = make_button(mtm, controller, &t("nav.microphone"), 18.0, nav_y + nav_step, narrow, 28.0, sel!(navMicrophone:));
         let nav_keyboard = make_button(mtm, controller, &t("nav.keyboard"), 18.0, nav_y + nav_step * 2.0, narrow, 28.0, sel!(navKeyboard:));
         let nav_about = make_button(mtm, controller, &t("nav.about"), 18.0, nav_y + nav_step * 3.0, narrow, 28.0, sel!(navAbout:));
+        add_symbol(&nav_settings, "gearshape", 15.0);
+        add_symbol(&nav_microphone, "mic", 15.0);
+        add_symbol(&nav_keyboard, "keyboard", 15.0);
+        add_symbol(&nav_about, "info.circle", 15.0);
         for button in [&nav_settings, &nav_microphone, &nav_keyboard, &nav_about] {
             button.setBordered(false);
             button.setAlignment(NSTextAlignment::Left);
         }
-        nav_settings.setContentTintColor(Some(&NSColor::whiteColor()));
+        nav_settings.setContentTintColor(Some(&accent_ink_color()));
         for button in [&nav_microphone, &nav_keyboard, &nav_about] {
             button.setContentTintColor(Some(&NSColor::labelColor()));
         }
@@ -778,8 +874,9 @@ impl SettingsWindow {
             ax_perm_button,
             perm_summary,
             tab_buttons,
-            tab_anchors: [general_anchor, voice_anchor, interface_anchor],
-            nav_anchors: [general_anchor, mic_anchor, input_anchor, about_anchor],
+            tab_highlight,
+            tab_anchors: [mic_anchor, voice_anchor, interface_anchor],
+            nav_anchors: [mic_anchor, mic_anchor, input_anchor, about_anchor],
         };
         this.set_permissions(mic_permission, accessibility);
         this.set_model_state(model_loaded, model_loading);
@@ -794,7 +891,7 @@ impl SettingsWindow {
             None,
         );
         this.set_active_mic(active_mic);
-        this.set_tab_highlight(0);
+        this.show_tab(0);
         this
     }
 
@@ -815,13 +912,17 @@ impl SettingsWindow {
     fn set_tab_highlight(&self, selected: usize) {
         for (index, button) in self.tab_buttons.iter().enumerate() {
             if index == selected {
-                button.setBezelColor(Some(&accent_color()));
-                button.setContentTintColor(Some(&NSColor::whiteColor()));
+                button.setContentTintColor(Some(&accent_ink_color()));
             } else {
                 button.setBezelColor(None);
                 button.setContentTintColor(Some(&NSColor::secondaryLabelColor()));
             }
+            button.setNeedsDisplay();
         }
+        if let Some(button) = self.tab_buttons.get(selected) {
+            self.tab_highlight.setFrame(button.frame());
+        }
+        self.window.displayIfNeeded();
     }
 
     fn scroll_to_y(&self, y: f64) {
